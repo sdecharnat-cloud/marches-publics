@@ -34,3 +34,13 @@ using (id = 'jury-demo')
 with check (id = 'jury-demo' and (updated_by is null or updated_by = auth.uid()));
 
 grant select, insert, update on public.jury_shared_state to authenticated;
+
+-- Accès aux objets du bucket existant "solsouple" pour les membres authentifiés du jury.
+-- Le bucket doit rester en visibilité PRIVATE dans Storage > Buckets.
+drop policy if exists "jury users access existing solsouple bucket" on storage.objects;
+create policy "jury users access existing solsouple bucket"
+on storage.objects
+for all
+to authenticated
+using (bucket_id = 'solsouple')
+with check (bucket_id = 'solsouple');
