@@ -725,11 +725,15 @@ issues:"IMPORTANT — Plans : le règlement de consultation (article 5.1) liste 
 questions:"1. Pouvez-vous nous transmettre les plans mentionnés à l’article 5.1 du règlement de consultation, ou confirmer où ils sont accessibles ?\n2. Pouvez-vous confirmer que les versions du BPU et du DQE portant la date du 04/12/2020 sont bien celles applicables à la consultation actuelle ?\n3. Pouvez-vous préciser les quantités, implantations, couleurs et épaisseurs de revêtement par zone, conformément aux plans ?\n4. Pour les prestations de bordures, terrassements/compactage, enrobés et plantations, pouvez-vous confirmer les limites exactes des prestations et les interfaces avec les autres intervenants éventuels ?\n5. Pour la visite obligatoire, pouvez-vous confirmer les modalités pratiques et le contact à solliciter pour convenir du rendez-vous ?\n6. Pour les contrôles de l’aire de jeux, pouvez-vous préciser les essais attendus, les normes applicables et les justificatifs à remettre ?"
 };
 function prefillLeonDceFields(){
- const key=$('analysis-market')?.value;
- if(key!=='case-leon-moussinac')return;
- if(!$('analysis-summary')?.value)$('analysis-summary').value=leonDcePrefill.summary;
- if(!$('analysis-issues')?.value)$('analysis-issues').value=leonDcePrefill.issues;
- if(!$('analysis-questions')?.value)$('analysis-questions').value=leonDcePrefill.questions;
+ const select=$('analysis-market');
+ if(!select)return;
+ const market=marketBase().find(m=>m.key===select.value);
+ const identity=((market?.reference||'')+' '+(market?.object||'')).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ if(!identity.includes('leon moussinac'))return;
+ const summary=$('analysis-summary'),issues=$('analysis-issues'),questions=$('analysis-questions');
+ if(summary&&!summary.value.trim())summary.value=leonDcePrefill.summary;
+ if(issues&&!issues.value.trim())issues.value=leonDcePrefill.issues;
+ if(questions&&!questions.value.trim())questions.value=leonDcePrefill.questions;
 }
 function buildIndividualPrompt(){
  const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
@@ -753,20 +757,13 @@ prepareIndividualAnalysis=function(){
 };
 
 
-/* FIX-DCE-PREFILL-BOOTSTRAP-20261207
-   Remplir d'abord les options du select avant de sélectionner le marché.
-*/
+/* FIX-DCE-PREFILL-BOOTSTRAP-ROBUST-20261207 */
 (function bootDcePrefill(){
   const select=$('analysis-market');
   if(!select)return;
   renderIndividualAnalysis();
-  const markets=marketBase();
-  if(markets.some(m=>m.key==='case-leon-moussinac')){
-    select.value='case-leon-moussinac';
-    renderIndividualAnalysis();
-    prefillLeonDceFields();
-    buildIndividualPrompt();
-  }
+  const market=marketBase().find(m=>(((m.reference||'')+' '+(m.object||'')).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().includes('leon moussinac')));
+  if(market){select.value=market.key;renderIndividualAnalysis();prefillLeonDceFields();buildIndividualPrompt();}
 })();
 
 </script></body></html>
