@@ -293,7 +293,9 @@ function marketStorageFolder(){
   return safeStorageName(market.reference||market.key||'marche-sans-reference');
 }
 function storageHeaders(extra={}){
-  return Object.assign({apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY},extra);
+  // Une clé publishable Supabase se transmet dans apikey, pas comme jeton JWT Bearer.
+  // L'en-tête Authorization Bearer avec cette clé provoque une erreur sur Storage.
+  return Object.assign({apikey:SUPABASE_PUBLISHABLE_KEY},extra);
 }
 async function storageRequest(path,options={}){
   const response=await fetch(SUPABASE_URL+'/storage/v1'+path,Object.assign({headers:storageHeaders()},options));
