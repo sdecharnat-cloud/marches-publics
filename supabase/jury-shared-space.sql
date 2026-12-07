@@ -122,3 +122,14 @@ create policy "jury_demo_storage_guard_update"
     or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
   );
 
+-- Le compte jury n'a pas besoin de supprimer des objets du bucket partagé.
+create policy "jury_demo_storage_guard_delete"
+  on storage.objects
+  as restrictive
+  for delete to authenticated
+  using (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+  );
+
+
