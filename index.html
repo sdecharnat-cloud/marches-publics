@@ -275,7 +275,7 @@ function addIndividualAnalysisPanel(){
 function renderIndividualAnalysis(){
   const select=$('analysis-market');if(!select)return;const markets=marketBase();const current=select.value||markets[0]?.key;select.innerHTML=markets.map(m=>'<option value="'+m.key+'" '+(m.key===current?'selected':'')+'>'+escAttr(m.reference+' — '+m.object)+'</option>').join('');const a=marketAnalyses()[select.value]||{};$('analysis-docs').value=a.docs||'';$('analysis-summary').value=a.summary||'';$('analysis-issues').value=a.issues||'';$('analysis-questions').value=a.questions||'';refreshDceFiles().catch(e=>{dceRemoteFiles=[];renderDceFiles();console.error(e);});buildIndividualPrompt();
 }
-function buildIndividualPrompt(){const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};const imported=currentDceFiles().map(f=>f.name).join(', ')||'[aucun fichier importé]';const text='Analyse ce marché individuellement pour Solsouple.\\n\\nMARCHÉ :\\n- Référence : '+market.reference+'\\n- Objet : '+market.object+'\\n- Acheteur : '+market.buyer+'\\n- Date limite : '+market.deadline+'\\n- Pièces DCE disponibles : '+($('analysis-docs').value||'[à compléter]')+'\\n- Fichiers DCE importés localement : '+imported+'\\n- Synthèse / contraintes relevées : '+($('analysis-summary').value||'[à compléter]')+'\\n- Incohérences déjà relevées : '+($('analysis-issues').value||'[à compléter]')+'\\n- Questions déjà préparées : '+($('analysis-questions').value||'[à compléter]')+'\\n\\nENTREPRISE : '+$('co-name').value+' — activités : '+$('co-activities').value+' — pièces : '+companyDocumentsSummary()+'\\nSOUS-TRAITANTS DISPONIBLES : '+subcontractorProfiles().map(s=>s.name+' ('+s.status+') : '+(s.scope||'périmètre à préciser')).join(' | ')+'\\n\\nMission : 1) qualifier la compatibilité, 2) produire une liste d’incohérences avec gravité, pièce source, risque et correction, 3) rédiger les questions à l’acheteur, 4) indiquer les pièces manquantes et leur validité, 5) dire si Solsouple répond seule, avec un sous-traitant, ou si le marché doit être écarté. Ne pas inventer de données.';$('individualPrompt').innerText=text}
+function buildIndividualPrompt(){const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};const imported=currentDceFiles().map(f=>f.name).join(', ')||'[aucun fichier importé]';const extracted=Object.entries(dceExtractedText).map(([name,value])=>'\\n\\n===== '+name+' =====\\n'+value).join('');const text='Analyse ce marché individuellement pour Solsouple.\\n\\nMARCHÉ :\\n- Référence : '+market.reference+'\\n- Objet : '+market.object+'\\n- Acheteur : '+market.buyer+'\\n- Date limite : '+market.deadline+'\\n- Pièces DCE disponibles : '+($('analysis-docs').value||'[à compléter]')+'\\n- Fichiers DCE dans Supabase : '+imported+'\\n- Contenu textuel extrait des pièces : '+(extracted?'oui':'non, lancer « Extraire le contenu des pièces »')+'\\n- Synthèse / contraintes relevées : '+($('analysis-summary').value||'[à compléter]')+'\\n- Incohérences déjà relevées : '+($('analysis-issues').value||'[à compléter]')+'\\n- Questions déjà préparées : '+($('analysis-questions').value||'[à compléter]')+'\\n\\nENTREPRISE : '+$('co-name').value+' — activités : '+$('co-activities').value+' — pièces : '+companyDocumentsSummary()+'\\nSOUS-TRAITANTS DISPONIBLES : '+subcontractorProfiles().map(s=>s.name+' ('+s.status+') : '+(s.scope||'périmètre à préciser')).join(' | ')+'\\n\\nMission : 1) qualifier la compatibilité, 2) produire une liste d’incohérences avec gravité, pièce source, risque et correction, 3) rédiger les questions à l’acheteur, 4) indiquer les pièces manquantes et leur validité, 5) dire si Solsouple répond seule, avec un sous-traitant, ou si le marché doit être écarté. Ne pas inventer de données. Appuie chaque constat sur le texte des pièces et indique le nom du fichier et, si disponible, la page ou la feuille.'+extracted;$('individualPrompt').innerText=text}
 function saveIndividualAnalysis(){const key=$('analysis-market').value;const all=marketAnalyses();all[key]={docs:$('analysis-docs').value,summary:$('analysis-summary').value,issues:$('analysis-issues').value,questions:$('analysis-questions').value,updatedAt:new Date().toISOString()};saveMarketAnalyses(all);buildIndividualPrompt();alert('Analyse individuelle enregistrée.')}
 function saveIndividualAnalysisSilent(){const key=$('analysis-market').value;const all=marketAnalyses();all[key]={docs:$('analysis-docs').value,summary:$('analysis-summary').value,issues:$('analysis-issues').value,questions:$('analysis-questions').value,updatedAt:new Date().toISOString()};saveMarketAnalyses(all)}
 function prepareIndividualAnalysis(){saveIndividualAnalysis();const market=marketBase().find(m=>m.key===$('analysis-market').value);if(market){const issues=$('analysis-issues');if(!issues.value&&market.key==='case-leon-moussinac')issues.value='Majeur — Durée : 120 jours globaux et 60 jours d’exécution à clarifier.\\nMajeur — Plans annoncés mais non joints à la revue.\\nVigilance — Vérifier la version applicable en cas d’écart de date entre avis et RC.';const questions=$('analysis-questions');if(!questions.value&&market.key==='case-leon-moussinac')questions.value='Confirmez la durée contractuelle et le phasage attendu.\\nTransmettez les plans et précisez épaisseurs/couleurs par zone.\\nConfirmez les contrôles indépendants à chiffrer.'}buildIndividualPrompt()}
@@ -344,6 +344,66 @@ async function addDceFiles(){
     alert(files.length+' fichier(s) envoyé(s) dans Supabase pour ce marché.');
   }catch(e){alert('Envoi Supabase impossible. Vérifiez les règles Storage du bucket « '+SUPABASE_BUCKET+' ».\\n'+e.message)}
 }
+
+// Extraction de texte des pièces DCE stockées dans Supabase (aucune clé secrète côté navigateur).
+let dceExtractedText={};
+const dceScriptPromises={};
+function loadDceLibrary(name,url){
+  if(window[name])return Promise.resolve(window[name]);
+  if(!dceScriptPromises[name])dceScriptPromises[name]=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=url;script.onload=()=>window[name]?resolve(window[name]):reject(new Error('Bibliothèque '+name+' indisponible'));script.onerror=()=>reject(new Error('Chargement impossible de '+name));document.head.appendChild(script);
+  });
+  return dceScriptPromises[name];
+}
+async function fetchDceBlob(item){
+  const encodedPath=item.path.split('/').map(encodeURIComponent).join('/');
+  const response=await fetch(SUPABASE_URL+'/storage/v1/object/authenticated/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'GET',headers:storageHeaders()});
+  if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error(item.name+' : HTTP '+response.status+(detail?' — '+detail:''))}
+  return response.blob();
+}
+async function extractDceText(item,blob){
+  const ext=item.name.split('.').pop().toLowerCase();
+  if(ext==='pdf'){
+    const pdfjs=await loadDceLibrary('pdfjsLib','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjs.getDocument({data:await blob.arrayBuffer()}).promise;let pages=[];
+    for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const content=await page.getTextContent();pages.push('[Page '+n+'] '+content.items.map(x=>x.str).join(' '))}
+    return pages.join('\\n').trim();
+  }
+  if(ext==='docx'){
+    const mammoth=await loadDceLibrary('mammoth','https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
+    return (await mammoth.extractRawText({arrayBuffer:await blob.arrayBuffer()})).value.trim();
+  }
+  if(['xlsx','xls','xlsm','xlsb','ods'].includes(ext)){
+    const XLSX=await loadDceLibrary('XLSX','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const book=XLSX.read(await blob.arrayBuffer(),{type:'array'});return book.SheetNames.map(n=>'[Feuille '+n+']\\n'+XLSX.utils.sheet_to_csv(book.Sheets[n])).join('\\n\\n');
+  }
+  if(['txt','csv'].includes(ext))return (await blob.text()).trim();
+  if(ext==='doc')throw new Error('format .doc ancien non pris en charge : convertir en .docx ou PDF');
+  if(ext==='zip')throw new Error('archive ZIP : extraire les documents puis les importer individuellement');
+  throw new Error('format non pris en charge pour extraction automatique');
+}
+async function extractDceDocuments(){
+  const files=currentDceFiles();if(!files.length){alert('Aucune pièce trouvée dans le dossier Supabase de ce marché.');return}
+  const button=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Extraire le contenu des pièces'));
+  if(button){button.disabled=true;button.textContent='Extraction en cours…'}
+  dceExtractedText={};const errors=[];let total=0;
+  try{
+    for(const item of files){
+      try{
+        const blob=await fetchDceBlob(item);const content=await extractDceText(item,blob);
+        if(content){const clipped=content.slice(0,60000);dceExtractedText[item.name]=clipped;total+=clipped.length}
+        else errors.push(item.name+' : aucun texte détecté (PDF éventuellement scanné).');
+      }catch(e){errors.push(e.message)}
+    }
+    buildIndividualPrompt();
+    const status=$('dce-extraction-status');
+    if(status)status.textContent=Object.keys(dceExtractedText).length+' pièce(s) exploitable(s), '+total.toLocaleString('fr-FR')+' caractères extraits.'+(errors.length?' Non extraites : '+errors.join(' | '):'');
+    alert(Object.keys(dceExtractedText).length+' pièce(s) analysables en texte. '+(errors.length?errors.length+' pièce(s) à vérifier.':'Toutes les pièces prises en charge ont été extraites.'));
+  }catch(e){alert('Extraction interrompue : '+e.message)}
+  finally{if(button){button.disabled=false;button.textContent='Extraire le contenu des pièces'}}
+}
+
 async function downloadDceFile(i){
   const item=currentDceFiles()[i];if(!item)return;
   try{
@@ -359,7 +419,7 @@ async function removeDceFile(i){
   try{await storageRequest('/object/'+SUPABASE_BUCKET,{method:'DELETE',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:'',paths:[item.path]})});await refreshDceFiles();buildIndividualPrompt()}
   catch(e){alert('Suppression impossible. Vérifiez les règles Storage.\\n'+e.message)}
 }
-function improveDceAnalysisUi(){const input=$('analysis-dce-files');if(input){input.accept='.pdf,.doc,.docx,.xls,.xlsx,.xlsm,.xlsb,.ods,.zip,.png,.jpg,.jpeg';const zone=input.closest('.card');if(zone)zone.className='dce-upload'}const actions=$('individualPrompt')?.previousElementSibling;if(actions&&!actions.querySelector('[onclick="exportIndividualWord()"]'))actions.insertAdjacentHTML('beforeend','<button class="btn" type="button" onclick="exportIndividualWord()">Exporter le rapport Word</button>');const prompt=$('individualPrompt');if(prompt&&!prompt.previousElementSibling?.classList.contains('report-note'))prompt.insertAdjacentHTML('beforebegin','<p class="report-note">Le rapport reprend le marché, les pièces importées, les incohérences, les questions et les contrôles réglementaires. À relire avant envoi.</p>')}
+function improveDceAnalysisUi(){const actionBar=$('individualPrompt')?.previousElementSibling;if(actionBar&&!actionBar.querySelector('[onclick="extractDceDocuments()"]'))actionBar.insertAdjacentHTML('afterbegin','<button class="btn teal" type="button" onclick="extractDceDocuments()">Extraire le contenu des pièces</button>');if($('individualPrompt')&&!$('dce-extraction-status'))$('individualPrompt').insertAdjacentHTML('beforebegin','<p id="dce-extraction-status" class="report-note">Les pièces sont stockées dans Supabase. Lancez l’extraction pour intégrer leur texte au prompt d’analyse.</p>');const input=$('analysis-dce-files');if(input){input.accept='.pdf,.doc,.docx,.xls,.xlsx,.xlsm,.xlsb,.ods,.zip,.png,.jpg,.jpeg';const zone=input.closest('.card');if(zone)zone.className='dce-upload'}const actions=$('individualPrompt')?.previousElementSibling;if(actions&&!actions.querySelector('[onclick="exportIndividualWord()"]'))actions.insertAdjacentHTML('beforeend','<button class="btn" type="button" onclick="exportIndividualWord()">Exporter le rapport Word</button>');const prompt=$('individualPrompt');if(prompt&&!prompt.previousElementSibling?.classList.contains('report-note'))prompt.insertAdjacentHTML('beforebegin','<p class="report-note">Le rapport reprend le marché, les pièces importées, les incohérences, les questions et les contrôles réglementaires. À relire avant envoi.</p>')}
 function wordEscape(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
 function exportIndividualWord(){const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};const files=currentDceFiles().map(f=>'<li>'+wordEscape(f.name)+'</li>').join('')||'<li>Aucune pièce importée</li>';const legal='Contrôles de cohérence à mener au regard du Code de la commande publique : principes de liberté d’accès, égalité de traitement et transparence ; définition du besoin ; conditions d’exécution ; critères d’attribution, leur lien avec l’objet du marché et leur publicité. Cette grille est une aide à la revue et ne constitue pas un avis juridique.';const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:38px;line-height:1.45}h1{font-size:22pt;color:#163c60;margin:0 0 6px}h2{font-size:14pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:5px;margin-top:26px}p,li{font-size:10.5pt}table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid #d7e2ea;padding:8px;vertical-align:top}th{background:#163c60;color:#fff;text-align:left}.muted{color:#637588}</style></head><body><h1>Analyse DCE '+wordEscape(market.reference||'')+'</h1><p class="muted">Marché : '+wordEscape(market.object||'')+'<br>Acheteur : '+wordEscape(market.buyer||'')+'<br>Date limite : '+wordEscape(market.deadline||'')+'</p><h2>Pièces DCE importées</h2><ul>'+files+'</ul><h2>Synthèse du besoin et contraintes</h2><p>'+wordEscape($('analysis-summary').value||'À compléter')+'</p><h2>Incohérences et points de vigilance</h2><p>'+wordEscape($('analysis-issues').value||'Aucun constat saisi')+'</p><h2>Questions à poser à l acheteur</h2><p>'+wordEscape($('analysis-questions').value||'Aucune question saisie')+'</p><h2>Contrôles réglementaires</h2><p>'+legal+'</p><h2>Conclusion de revue</h2><p>À compléter après analyse des pièces. Vérifier les exigences du règlement de consultation avant dépôt.</p></body></html>';const blob=new Blob(['\ufeff'+html],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const originalBuildIndividualPrompt=buildIndividualPrompt;buildIndividualPrompt=function(){originalBuildIndividualPrompt();const prompt=$('individualPrompt');if(prompt)prompt.innerText+='\\n\\nCADRE DE CONTRÔLE - CODE DE LA COMMANDE PUBLIQUE : examine les documents au regard des principes de liberté d’accès, égalité de traitement et transparence, de la définition du besoin, des conditions d’exécution et des critères d’attribution. Cite un article uniquement s’il est pertinent et vérifiable, signale toute réserve et ne présente pas cette analyse comme un avis juridique.'}
