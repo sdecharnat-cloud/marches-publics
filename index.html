@@ -884,3 +884,25 @@ prepareIndividualAnalysis=function(){
 })();
 
 </script></body></html>
+
+/* FIX-EXPORT-WORD-ANALYSIS-STATE-20261207 */
+const exportIndividualWordLegacy=exportIndividualWord;
+exportIndividualWord=function(){
+  const key=$('analysis-market')?.value||'';
+  const market=marketBase().find(m=>m.key===key)||{};
+  const saved=marketAnalyses()[key]||{};
+  const pick=(id,field)=>String($(id)?.value||saved[field]||'').trim();
+  const summary=pick('analysis-summary','summary');
+  const issues=pick('analysis-issues','issues');
+  const questions=pick('analysis-questions','questions');
+  const files=currentDceFiles().filter(f=>f&&f.name&&!String(f.name).includes('.emptyFolderPlaceholder'));
+  const list=files.length?files.map(f=>'<li>'+wordEscape(f.name)+'</li>').join(''):'<li>Liste des pièces non disponible au moment de l’export.</li>';
+  const source=String(saved.analysisSource||'').trim();
+  const notice=String(saved.demoNotice||'').trim();
+  const legal='Contrôles à effectuer au regard des pièces du marché : cohérence du besoin, conditions d’exécution, critères et modalités de réponse. Cette rubrique constitue une aide à la revue et non un avis juridique.';
+  const conclusion=String(saved.conclusion||saved.decision||'').trim()||'Décision GO / NO GO à confirmer après validation de la capacité de Solsouple, du chiffrage et des pièces de candidature.';
+  const section=(title,value)=>'<h2>'+title+'</h2><p>'+wordEscape(value||'Non renseigné dans les champs d’analyse.')+'</p>';
+  const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:38px;line-height:1.45}h1{font-size:22pt;color:#163c60;margin:0 0 6px}h2{font-size:14pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:5px;margin-top:24px}p,li{font-size:10.5pt}table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid #d7e2ea;padding:8px;vertical-align:top}.muted{color:#637588}.notice{background:#fff6df;border:1px solid #e8cf8c;padding:10px}</style></head><body><h1>Rapport d’analyse DCE — '+wordEscape(market.reference||'')+'</h1><p class="muted"><b>Objet :</b> '+wordEscape(market.object||'')+'<br><b>Acheteur :</b> '+wordEscape(market.buyer||'')+'<br><b>Date limite :</b> '+wordEscape(market.deadline||'')+'</p>'+(source?'<p class="muted"><b>Origine de l’analyse :</b> '+wordEscape(source)+'</p>':'')+(notice?'<p class="notice"><b>Note :</b> '+wordEscape(notice)+'</p>':'')+'<h2>Pièces DCE prises en compte</h2><ul>'+list+'</ul>'+section('1. Synthèse du besoin et contraintes',summary)+section('2. Incohérences et points de vigilance',issues)+section('3. Questions à poser à l’acheteur',questions)+section('4. Contrôles complémentaires',legal)+section('5. Conclusion et décision',conclusion)+'<p class="muted">Document généré depuis les informations enregistrées dans l’application. Les constats et la décision doivent être relus et validés avant toute remise d’offre.</p></body></html>';
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Rapport_Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
