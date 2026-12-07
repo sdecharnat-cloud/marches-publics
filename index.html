@@ -754,14 +754,16 @@ prepareIndividualAnalysis=function(){
 
 
 /* FIX-DCE-PREFILL-BOOTSTRAP-20261207
-   Le panneau est construit avant les correctifs déclarés en fin de script.
-   Réappliquer explicitement le préremplissage une fois toutes les fonctions définies.
+   Remplir d'abord les options du select avant de sélectionner le marché.
 */
 (function bootDcePrefill(){
   const select=$('analysis-market');
-  if(select){
-    const markets=marketBase();
-    if(!select.value && markets.some(m=>m.key==='case-leon-moussinac'))select.value='case-leon-moussinac';
+  if(!select)return;
+  renderIndividualAnalysis();
+  const markets=marketBase();
+  if(markets.some(m=>m.key==='case-leon-moussinac')){
+    select.value='case-leon-moussinac';
+    renderIndividualAnalysis();
     prefillLeonDceFields();
     buildIndividualPrompt();
   }
