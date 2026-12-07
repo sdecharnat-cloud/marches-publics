@@ -71,15 +71,15 @@ end $$;
 create policy "jury_demo_storage_read_account"
   on storage.objects
   for select to authenticated
-  using (bucket_id = 'solsouple' and name like '01_Marches/LEON_MOUSSINAC/%' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+  using (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
 
 create policy "jury_demo_storage_insert_account"
   on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'solsouple' and name like '01_Marches/LEON_MOUSSINAC/%' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+  with check (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
 
 create policy "jury_demo_storage_update_account"
   on storage.objects
   for update to authenticated
-  using (bucket_id = 'solsouple' and name like '01_Marches/LEON_MOUSSINAC/%' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid)
-  with check (bucket_id = 'solsouple' and name like '01_Marches/LEON_MOUSSINAC/%' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+  using (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid)
+  with check (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
