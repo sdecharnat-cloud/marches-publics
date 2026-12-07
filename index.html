@@ -362,7 +362,7 @@ async function uploadSharedFile(file,path){
   return path;
 }
 async function downloadSharedFile(path,name){
-  if(typeof ensureFreshSession==='function')await ensureFreshSession();
+  if(window.__ensureJurySession)await window.__ensureJurySession();
   const encodedPath=path.split('/').map(encodeURIComponent).join('/');
   const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
   if(!signed||!signed.signedURL)throw new Error('Lien temporaire de lecture indisponible.');
@@ -371,6 +371,7 @@ async function downloadSharedFile(path,name){
   const blob=await response.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name||path.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 async function storageRequest(path,options={}){
+  if(window.__ensureJurySession)await window.__ensureJurySession();
   const response=await fetch(SUPABASE_URL+'/storage/v1'+path,Object.assign({headers:storageHeaders()},options));
   if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error('Supabase ('+response.status+') : '+(detail||response.statusText))}
   return response.status===204?null:response.json().catch(()=>null);
@@ -407,6 +408,7 @@ async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
   const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/';
   try{
+    if(window.__ensureJurySession)await window.__ensureJurySession();
     for(const file of files){
       const name=safeStorageName(file.name);const path=prefix+name;
       const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+path,{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'true'}),body:file});
@@ -1010,9 +1012,10 @@ prepareIndividualAnalysis=function(){
     const expiresAt=Number(jurySession.expires_at||0);
     if(expiresAt>Date.now()+120000)return;
     if(!jurySession.refresh_token)throw new Error('Session expirée : reconnectez-vous à l’espace jury.');
+    const previousUser=jurySession.user;
     const refreshed=await authRequest('token?grant_type=refresh_token',{refresh_token:jurySession.refresh_token});
-    jurySession=refreshed;
-    const saved={access_token:refreshed.access_token,refresh_token:refreshed.refresh_token,expires_at:Date.now()+Number(refreshed.expires_in||3600)*1000,user:refreshed.user||jurySession.user};
+    jurySession=Object.assign({},refreshed,{user:refreshed.user||previousUser});
+    const saved={access_token:refreshed.access_token,refresh_token:refreshed.refresh_token,expires_at:Date.now()+Number(refreshed.expires_in||3600)*1000,user:jurySession.user};
     originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify(saved));
     window.__juryAccessToken=refreshed.access_token;
   }
