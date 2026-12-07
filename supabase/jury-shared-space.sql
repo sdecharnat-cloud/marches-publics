@@ -83,3 +83,42 @@ create policy "jury_demo_storage_update_account"
   for update to authenticated
   using (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid)
   with check (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+
+-- Garde-fous restrictifs : même si une ancienne politique permissive générale
+-- existe sur storage.objects, le compte jury reste limité à son dossier.
+-- Les autres utilisateurs et les autres buckets conservent leurs règles existantes.
+create policy "jury_demo_storage_guard_read"
+  on storage.objects
+  as restrictive
+  for select to authenticated
+  using (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+  );
+
+create policy "jury_demo_storage_guard_insert"
+  on storage.objects
+  as restrictive
+  for insert to authenticated
+  with check (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+  );
+
+create policy "jury_demo_storage_guard_update"
+  on storage.objects
+  as restrictive
+  for update to authenticated
+  using (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+  )
+  with check (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+  );
+
