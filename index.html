@@ -1018,21 +1018,36 @@ prepareIndividualAnalysis=function(){
     const data=await authRequest('token?grant_type=password',{email,password});
     jurySession=data;originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000,user:data.user}));
     const rows=await readShared();
-    if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);setStatus('données partagées chargées')}
+    if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null;setStatus('données partagées chargées')}
     else{await writeShared()}
-    shade.remove();
+    shade.remove();startPolling();
   }
   document.getElementById('jury-auth-form').addEventListener('submit',async e=>{
     e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;button.textContent='Connexion…';message('');
     try{await connect(document.getElementById('jury-auth-email').value.trim(),document.getElementById('jury-auth-password').value)}
     catch(err){message(err.message);button.disabled=false;button.textContent='Se connecter'}
   });
+  let lastRemoteUpdatedAt=null;
+  async function pollShared(){
+    if(!jurySession||syncing)return;
+    try{
+      const rows=await readShared();
+      if(!rows.length)return;
+      const remote=rows[0];
+      if(remote.updated_at&&(!lastRemoteUpdatedAt||new Date(remote.updated_at)>new Date(lastRemoteUpdatedAt))){
+        lastRemoteUpdatedAt=remote.updated_at;
+        applySnapshot(remote.payload||{});
+        setStatus('mis à jour depuis un autre poste');
+      }
+    }catch(e){setStatus('connexion à vérifier');console.warn(e)}
+  }
+  function startPolling(){setInterval(pollShared,5000)}
   // Une session déjà ouverte est réutilisée uniquement si son jeton n'est pas expiré.
   try{
     const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
     if(saved&&saved.access_token&&saved.expires_at>Date.now()+60000){
       jurySession=saved;
-      readShared().then(rows=>{if(rows.length&&rows[0].payload)applySnapshot(rows[0].payload);shade.remove();setStatus('session restaurée')})
+      readShared().then(rows=>{if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null}shade.remove();setStatus('session restaurée');startPolling()})
         .catch(err=>{jurySession=null;message(err.message+' Veuillez vous reconnecter.')});
     }
   }catch(e){}
