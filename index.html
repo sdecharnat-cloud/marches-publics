@@ -5,87 +5,72 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Pilotage des Réponses aux Marchés Publics</title>
     <style>
-    :root {
-        --navy: #163c60;
-        --teal: #147d78;
-        --bg: #f4f7fa;
-        --paper: #fff;
-        --line: #d7e2ea;
-        --ink: #203040;
-        --muted: #637588;
-        --blue: #eaf3f9;
-        --green: #e3f3e6;
-        --amber: #fff3d3;
-        --rose: #fde9e8
-    }
-    * { box-sizing: border-box }
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, Segoe UI, Arial }
-    .wrap { max-width: 1320px; margin: auto; padding: 20px }
-    header { background: linear-gradient(115deg, #123250, #205b85 66%, #147d78); color: #fff; padding: 22px 0; box-shadow: 0 2px 10px #173a5b33 }
-    header .wrap { display: flex; justify-content: space-between; gap: 18px; align-items: center }
-    h1 { font-size: 24px; margin: 0 0 4px }
-    header p { margin: 0; color: #dceaf5 }
-    .case { padding: 9px 13px; border-radius: 9px; border: 1px solid #ffffff55; background: #ffffff16; font-size: 12px; text-align: right }
-    .nav { display: flex; gap: 7px; flex-wrap: wrap; margin: 14px 0 }
-    .nav button, .btn { font: 600 13px inherit; color: var(--navy); background: #fff; border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: 0.15s }
-    .nav button:hover, .btn:hover { border-color: var(--navy) }
-    .nav button.active, .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff }
-    .btn.teal { background: var(--teal); border-color: var(--teal); color: #fff }
-    .page { display: none }
-    .page.active { display: block }
-    h2 { color: var(--navy); font-size: 20px; margin: 2px 0 4px }
-    h3 { color: var(--navy); font-size: 15px; margin: 0 0 6px }
-    .lead, .muted { color: var(--muted); margin: 0 0 14px }
-    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px }
-    .metric, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 15px; box-shadow: 0 5px 18px #193d5b0b }
-    .metric strong { display: block; font-size: 26px; color: var(--navy); line-height: 1.1 }
-    .metric span { font-size: 12px; font-weight: 700; color: var(--muted) }
-    .metric small { display: block; color: var(--muted); margin-top: 5px }
-    .metric.warn { border-left: 5px solid #d59722 }
-    .metric.alert { border-left: 5px solid #c45a56 }
-    .metric.good { border-left: 5px solid #5a955e }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px }
-    .full { grid-column: 1 / -1 }
-    .list { list-style: none; margin: 0; padding: 0 }
-    .list li { padding: 10px 0; border-bottom: 1px solid var(--line) }
-    .list li:last-child { border: 0 }
-    .badge { display: inline-block; border-radius: 99px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap }
-    .green { background: var(--green); color: #356d3b }
-    .amber { background: var(--amber); color: #8c5d14 }
-    .rose { background: var(--rose); color: #963d3a }
-    .blue { background: var(--blue); color: #276185 }
-    .gray { background: #edf1f4; color: #566979 }
-    table { border-collapse: collapse; width: 100%; font-size: 12px }
-    th, td { padding: 9px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line) }
-    th { background: #f7fafc; color: #4e687c; font-size: 11px; text-transform: uppercase }
-    .table { overflow: auto }
-    .details { display: grid; grid-template-columns: 160px 1fr; border-bottom: 1px solid var(--line); padding: 8px 0; font-size: 13px }
-    .details b { color: #4d6679 }
-    .alert { padding: 10px 12px; margin: 8px 0; border-radius: 0 8px 8px 0; border-left: 4px solid #d09423; background: #fff9e9 }
-    .alert.block { border-color: #c45550; background: #fff3f2 }
-    .alert.ok { border-color: #59965d; background: #f3fbf2 }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px }
-    label { display: block; color: #425b70; font-size: 12px; font-weight: 700; margin: 8px 0 4px }
-    input, select, textarea { font: inherit; width: 100%; padding: 8px 9px; border-radius: 7px; border: 1px solid #c8d6e0; background: #fff }
-    input[type="checkbox"] { width: auto }
-    textarea { min-height: 110px; resize: vertical }
-    .prompt { white-space: pre-wrap; max-height: 280px; overflow: auto; background: #f4f7f9; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace }
-    .check { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--line) }
-    .check input { width: auto; margin-top: 3px }
-    .check small { display: block; color: var(--muted) }
-    .hero { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 4px 2px 15px }
-    .dashboard-focus { display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px; margin-bottom: 14px }
-    .dce-upload { border: 1.5px dashed #9bb4c7; border-radius: 10px; padding: 14px; background: #f7fbfe }
-    .dce-upload h4 { margin: 0 0 3px; color: var(--navy) }
-    .phase-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px }
-    .phase-col { background: #f8fbfd; border: 1px solid var(--line); border-radius: 10px; padding: 12px }
-    .phase-col h4 { margin: 0 0 8px; color: var(--navy); font-size: 13px; border-bottom: 2px solid var(--teal); padding-bottom: 5px }
-    .phase-item { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px; margin-bottom: 8px; font-size: 12px }
-    .status-flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 }
-    .status-step { background: var(--blue); color: var(--navy); padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 12px }
-    footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 22px; padding-bottom: 15px }
-    @media (max-width: 900px) { .cards, .phase-grid { grid-template-columns: 1fr 1fr } .grid, .dashboard-focus { grid-template-columns: 1fr } }
-    @media (max-width: 550px) { .cards, .phase-grid { grid-template-columns: 1fr } header .wrap { flex-direction: column; align-items: flex-start } .case { text-align: left } }
+    :root { --navy:#163c60; --teal:#147d78; --bg:#f4f7fa; --paper:#fff; --line:#d7e2ea; --ink:#203040; --muted:#637588; --blue:#eaf3f9; --green:#e3f3e6; --amber:#fff3d3; --rose:#fde9e8 }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,-apple-system,Segoe UI,Arial }
+    .wrap { max-width:1320px; margin:auto; padding:20px }
+    header { background:linear-gradient(115deg,#123250,#205b85 66%,#147d78); color:#fff; padding:22px 0; box-shadow:0 2px 10px #173a5b33 }
+    header .wrap { display:flex; justify-content:space-between; gap:18px; align-items:center }
+    h1 { font-size:24px; margin:0 0 4px }
+    header p { margin:0; color:#dceaf5 }
+    .case { padding:9px 13px; border-radius:9px; border:1px solid #ffffff55; background:#ffffff16; font-size:12px; text-align:right }
+    .nav { display:flex; gap:7px; flex-wrap:wrap; margin:14px 0 }
+    .nav button, .btn { font:600 13px inherit; color:var(--navy); background:#fff; border:1px solid var(--line); padding:8px 12px; border-radius:8px; cursor:pointer; transition:0.15s }
+    .nav button:hover, .btn:hover { border-color:var(--navy) }
+    .nav button.active, .btn.primary { background:var(--navy); border-color:var(--navy); color:#fff }
+    .btn.teal { background:var(--teal); border-color:var(--teal); color:#fff }
+    .page { display:none }
+    .page.active { display:block }
+    h2 { color:var(--navy); font-size:20px; margin:2px 0 4px }
+    h3 { color:var(--navy); font-size:15px; margin:0 0 6px }
+    .lead, .muted { color:var(--muted); margin:0 0 14px }
+    .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px }
+    .metric, .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:15px; box-shadow:0 5px 18px #193d5b0b }
+    .metric strong { display:block; font-size:26px; color:var(--navy); line-height:1.1 }
+    .metric span { font-size:12px; font-weight:700; color:var(--muted) }
+    .metric small { display:block; color:var(--muted); margin-top:5px }
+    .metric.warn { border-left:5px solid #d59722 }
+    .metric.alert { border-left:5px solid #c45a56 }
+    .metric.good { border-left:5px solid #5a955e }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+    .full { grid-column:1 / -1 }
+    .list { list-style:none; margin:0; padding:0 }
+    .list li { padding:10px 0; border-bottom:1px solid var(--line) }
+    .list li:last-child { border:0 }
+    .badge { display:inline-block; border-radius:99px; padding:3px 9px; font-size:11px; font-weight:700; white-space:nowrap }
+    .green { background:var(--green); color:#356d3b }
+    .amber { background:var(--amber); color:#8c5d14 }
+    .rose { background:var(--rose); color:#963d3a }
+    .blue { background:var(--blue); color:#276185 }
+    .gray { background:#edf1f4; color:#566979 }
+    table { border-collapse:collapse; width:100%; font-size:12px }
+    th, td { padding:9px 8px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line) }
+    th { background:#f7fafc; color:#4e687c; font-size:11px; text-transform:uppercase }
+    .table { overflow:auto }
+    .details { display:grid; grid-template-columns:160px 1fr; border-bottom:1px solid var(--line); padding:8px 0; font-size:13px }
+    .details b { color:#4d6679 }
+    .alert { padding:10px 12px; margin:8px 0; border-radius:0 8px 8px 0; border-left:4px solid #d09423; background:#fff9e9 }
+    .alert.block { border-color:#c45550; background:#fff3f2 }
+    .alert.ok { border-color:#59965d; background:#f3fbf2 }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px }
+    label { display:block; color:#425b70; font-size:12px; font-weight:700; margin:8px 0 4px }
+    input, select, textarea { font:inherit; width:100%; padding:8px 9px; border-radius:7px; border:1px solid #c8d6e0; background:#fff }
+    input[type="checkbox"] { width:auto }
+    textarea { min-height:110px; resize:vertical }
+    .prompt { white-space:pre-wrap; max-height:280px; overflow:auto; background:#f4f7f9; border:1px solid var(--line); border-radius:8px; padding:12px; font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace }
+    .hero { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:4px 2px 15px }
+    .dashboard-focus { display:grid; grid-template-columns:1.2fr .8fr; gap:14px; margin-bottom:14px }
+    .dce-upload { border:1.5px dashed #9bb4c7; border-radius:10px; padding:14px; background:#f7fbfe }
+    .dce-upload h4 { margin:0 0 3px; color:var(--navy) }
+    .phase-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:12px }
+    .phase-col { background:#f8fbfd; border:1px solid var(--line); border-radius:10px; padding:12px }
+    .phase-col h4 { margin:0 0 8px; color:var(--navy); font-size:13px; border-bottom:2px solid var(--teal); padding-bottom:5px }
+    .phase-item { background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px; margin-bottom:8px; font-size:12px }
+    .status-flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 }
+    .status-step { background:var(--blue); color:var(--navy); padding:6px 10px; border-radius:6px; font-weight:700; font-size:12px }
+    footer { text-align:center; color:var(--muted); font-size:11px; margin-top:22px; padding-bottom:15px }
+    @media (max-width:900px) { .cards, .phase-grid { grid-template-columns:1fr 1fr } .grid, .dashboard-focus { grid-template-columns:1fr } }
+    @media (max-width:550px) { .cards, .phase-grid { grid-template-columns:1fr } header .wrap { flex-direction:column; align-items:flex-start } .case { text-align:left } }
     </style>
 </head>
 <body>
@@ -116,96 +101,47 @@
         <section class="page" id="subcontractors"></section>
         <footer>Outil générique de pilotage des marchés publics · Données sauvegardées localement dans votre navigateur</footer>
     </main>
-
     <script>
     const $ = x => document.getElementById(x);
-    function escAttr(v) { return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-    function shortText(v, empty, max) { const t = String(v || '').replace(/\n+/g, ' · ').trim(); return t ? (t.length > max ? t.slice(0, max - 1) + '…' : t) : empty; }
-    function cleanAnalysisLines(v) { return String(v || '').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean).join('\n'); }
+    function escAttr(v) { return String(v || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function shortText(v, empty, max) { const t = String(v || '').replace(/\n+/g,' · ').trim(); return t ? (t.length > max ? t.slice(0, max - 1) + '…' : t) : empty; }
+    function cleanAnalysisLines(v) { return String(v || '').replace(/\\n/g,'\n').replace(/\r\n/g,'\n').split('\n').map(l => l.trim()).filter(Boolean).join('\n'); }
     function readableSize(s) { return s < 1048576 ? Math.max(1, Math.round(s / 1024)) + ' Ko' : (s / 1048576).toFixed(1) + ' Mo'; }
-    function go(id) {
-        document.querySelectorAll('.page').forEach(x => x.classList.toggle('active', x.id === id));
-        document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('active', x.dataset.p === id));
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    function go(id) { document.querySelectorAll('.page').forEach(x => x.classList.toggle('active', x.id === id)); document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('active', x.dataset.p === id)); window.scrollTo({ top:0, behavior:'smooth' }); }
+    function copy(id, msg) { const el = $(id); if (!el) return; navigator.clipboard.writeText(el.value !== undefined ? el.value : el.innerText).then(() => alert(msg)).catch(() => alert('Copie impossible : sélectionnez le texte manuellement.')); }
+
+    function getCompanyProfile() {
+        try { const s = JSON.parse(localStorage.getItem('mp-app-company-v14') || 'null'); if (s && s.name) return s; } catch (e) {}
+        return { name:'SOLSOUPLE SARL', siret:'51918983100026', city:'Montreuil (93)', area:'76, 14, 27, 91, 93, 94, 95 (Normandie & Île-de-France)', activities:'Sols souples coulés EPDM, revêtements amortissants de sécurité (EN 1177) et aménagements d’aires de jeux.', cpv:'45454100-5, 45432111-5, 37535200-9, 45112710, 45112723, 50870000-4', references:'Qualification Qualipaysage P110 · Références collectivités aires de jeux sur 5 ans · Norme EN 1177.' };
     }
-    function copy(id, msg) {
-        const el = $(id); if (!el) return;
-        navigator.clipboard.writeText(el.value !== undefined ? el.value : el.innerText)
-            .then(() => alert(msg)).catch(() => alert('Copie impossible : sélectionnez le texte manuellement.'));
+    function saveCompanyProfileData(data) { localStorage.setItem('mp-app-company-v14', JSON.stringify(data)); updateHeaderBrand(); }
+    function updateHeaderBrand() {
+        const c = getCompanyProfile();
+        if ($('app-title')) $('app-title').textContent = 'Réponse aux marchés publics — ' + (c.name || 'Entreprise');
+        if ($('header-company-badge')) $('header-company-badge').innerHTML = 'Structure active : <b>' + escAttr(c.name) + '</b><br><span>SIRET : ' + escAttr(c.siret) + '</span>';
     }
 
-    // --- 1. PROFIL ENTREPRISE PARAMÉTRABLE (Utilisable par toute entreprise) ---
-    function getCompanyProfile() {
-        try { const s = JSON.parse(localStorage.getItem('mp-app-company-v13') || 'null'); if (s && s.name) return s; } catch (e) {}
-        return {
-            name: 'SOLSOUPLE SARL',
-            siret: '51918983100026',
-            city: 'Montreuil (93)',
-            contact: 'Service Marchés Publics',
-            legal: 'SARL',
-            area: '76, 14, 27, 91, 93, 94, 95 (Normandie & Île-de-France)',
-            activities: 'Sols souples coulés EPDM, revêtements amortissants de sécurité (EN 1177) et aménagements d’aires de jeux.',
-            cpv: '45454100-5, 45432111-5, 37535200-9, 45112710, 45112723, 50870000-4',
-            references: 'Qualification Qualipaysage P110 · Références collectivités aires de jeux sur 5 ans · Norme EN 1177.',
+    function marketBase() {
+        try { const s = JSON.parse(localStorage.getItem('mp-app-markets-v14') || 'null'); if (s && s.length) return s; } catch (e) {}
+        const seed = [
 Utilisez le code avec précaution.
-limits: 'Délai de validité des offres max 180 jours · Délai de paiement légal 30 jours.'
-};
-}
-function saveCompanyProfileData(data) {
-localStorage.setItem('mp-app-company-v13', JSON.stringify(data));
-updateHeaderBrand();
-}
-function updateHeaderBrand() {
-const c = getCompanyProfile();
-if ($('app-title')) $('app-title').textContent = 'Réponse aux marchés publics — ' + (c.name || 'Entreprise');
-if ($('header-company-badge')) $('header-company-badge').innerHTML = Structure active : <b>${escAttr(c.name || 'Non renseignée')}</b><br><span>SIRET : ${escAttr(c.siret || 'À compléter')}</span>;
-}
-// --- 2. BASE MARCHÉS (Léon Moussinac en premier + extensibilité illimitée) ---
-function marketBase() {
-try { const s = JSON.parse(localStorage.getItem('mp-app-markets-v13') || 'null'); if (s && s.length) return s; } catch (e) {}
-const seed = [
-{
-key: 'case-leon-moussinac',
-source: 'MPE76 · Cas d’étude',
-reference: '21AT-MUTCV-0744-P',
-object: 'Réfection du sol souple du périmètre des 6-12 ans — Aire de jeux Léon Moussinac',
-buyer: 'Ville du Havre — Direction des Espaces Verts',
-deadline: '15/02/2027 16:00',
-status: 'En cours de traitement',
-action: 'Envoyer questions avant le 05/02/2027, réaliser visite obligatoire et finaliser le mémoire.',
-notes: 'GO validé : cœur de métier (EPDM / EN 1177). 7 incohérences majeures relevées.'
-},
-{
-key: 'manual-thiron-2026',
-source: 'AMF 28 · Veille',
-reference: 'Thiron-Gardais 2026',
-object: 'Aménagement d’un city stade, d’une aire de jeux et ses connexions',
-buyer: 'Mairie de Thiron-Gardais (28)',
-deadline: '07/12/2026 12:00',
-status: 'À qualifier',
-action: 'Ouvrir le DCE et analyser le lot 2 (aire de jeux & city stade).',
-notes: 'Évaluer la mobilisation d’un sous-traitant pour la pose du mobilier.'
-},
-{
-key: 'manual-avril-2026',
-source: 'e-marchespublics',
-reference: 'Avril 2026',
-object: 'Requalification d’une aire de sports et de loisirs (Maîtrise d’œuvre)',
-buyer: 'Mairie d’Avril (54)',
-deadline: '02/12/2026 12:00',
-status: 'Partenariat',
-action: 'Identifier un maître d’œuvre partenaire.',
-notes: 'Marché de prestation intellectuelle (MOE) : pas de réponse directe possible.'
-}
+{ key:'case-leon-moussinac', source:'MPE76 · Cas d’étude', reference:'21AT-MUTCV-0744-P', object:'Réfection du sol souple du périmètre des 6-12 ans — Aire de jeux Léon Moussinac', buyer:'Ville du Havre — Direction des Espaces Verts', deadline:'15/02/2027 16:00', status:'En cours de traitement', action:'Envoyer questions avant le 05/02/2027, réaliser visite obligatoire et finaliser le mémoire.' },
+{ key:'manual-thiron-2026', source:'AMF 28 · Veille', reference:'Thiron-Gardais 2026', object:'Aménagement d’un city stade, d’une aire de jeux et ses connexions', buyer:'Mairie de Thiron-Gardais (28)', deadline:'07/12/2026 12:00', status:'À qualifier', action:'Ouvrir le DCE et analyser le lot 2 (aire de jeux & city stade).' },
+{ key:'manual-avril-2026', source:'e-marchespublics', reference:'Avril 2026', object:'Requalification d’une aire de sports et de loisirs (Maîtrise d’œuvre)', buyer:'Mairie d’Avril (54)', deadline:'02/12/2026 12:00', status:'Partenariat', action:'Identifier un maître d’œuvre partenaire.' }
 ];
-localStorage.setItem('mp-app-markets-v13', JSON.stringify(seed));
+localStorage.setItem('mp-app-markets-v14', JSON.stringify(seed));
 return seed;
 }
-function saveMarketBase(items) { localStorage.setItem('mp-app-markets-v13', JSON.stringify(items)); }
-function getManualProfiles() {
-        try { return JSON.parse(localStorage.getItem('mp-app-manual-watch-v13') || '[]'); } catch (e) { return []; }
-    }
-    function setManualProfiles(items) { localStorage.setItem('mp-app-manual-watch-v13', JSON.stringify(items)); }
+function saveMarketBase(items) { localStorage.setItem('mp-app-markets-v14', JSON.stringify(items)); }
+
+---
+
+### Étape 3 : Coller le Bloc 2 (Suite)
+Cliquez sur **Copier** en bas à droite du cadre ci-dessous, puis faites **`Cmd + V`** à la suite du Bloc 1 dans GitHub et appuyez sur **Entrée** :
+
+```javascript
+    function getManualProfiles() { try { return JSON.parse(localStorage.getItem('mp-app-watch-v14') || '[]'); } catch (e) { return []; } }
+    function setManualProfiles(items) { localStorage.setItem('mp-app-watch-v14', JSON.stringify(items)); }
 
     function buildVeillePage() {
         $('veille').innerHTML = `
@@ -215,69 +151,39 @@ function getManualProfiles() {
                 <h3>Profils et recherches enregistrés</h3>
                 <div class="table">
                     <table>
-                        <thead>
-                            <tr><th>Réf.</th><th>Plateforme</th><th>Départements / zone</th><th>CPV / familles</th><th>Mots-clés et critères</th><th>État</th></tr>
-                        </thead>
+                        <thead><tr><th>Réf.</th><th>Plateforme</th><th>Départements / zone</th><th>CPV / familles</th><th>Mots-clés et critères</th><th>État</th></tr></thead>
                         <tbody id="veilleProfilesBody">
-                            <tr>
-                                <td><b>VEI-01</b></td>
-                                <td><b>BOAMP</b><br>Alerte enregistrée<br><span class="muted">compte.boamp.fr</span></td>
-                                <td>76, 91, 95, 93, 94</td>
-                                <td>Travaux · aire de jeux<br>MAPA, FNS et JOUE</td>
-                                <td>Aire de jeux · texte annonce : sol souple · avis en cours · critères environnementaux</td>
-                                <td><span class="badge green">Actif</span></td>
-                            </tr>
-                            <tr>
-                                <td><b>VEI-03</b></td>
-                                <td><b>AW Solutions</b><br>Profil d’alerte personnalisé<br><span class="muted">awsolutions.fr</span></td>
-                                <td>94, 76, 93, 95</td>
-                                <td>45236200-2 · 45454100-5 · 37535200-9 · 45432111-5 · 45236290-9 · 50870000-4</td>
-                                <td>sols souples · création / aménagement / pose aire de jeux · dalle amortissante · EPDM</td>
-                                <td><span class="badge green">Actif</span></td>
-                            </tr>
+                            <tr><td><b>VEI-01</b></td><td><b>BOAMP</b><br><span class="muted">compte.boamp.fr</span></td><td>76, 91, 95, 93, 94</td><td>Travaux · aire de jeux<br>MAPA, FNS et JOUE</td><td>Aire de jeux · texte annonce : sol souple · avis en cours · critères environnementaux</td><td><span class="badge green">Actif</span></td></tr>
+                            <tr><td><b>VEI-03</b></td><td><b>AW Solutions</b><br><span class="muted">awsolutions.fr</span></td><td>94, 76, 93, 95</td><td>45236200-2 · 45454100-5 · 37535200-9 · 45432111-5 · 50870000-4</td><td>sols souples · création / aménagement / pose aire de jeux · dalle amortissante · EPDM</td><td><span class="badge green">Actif</span></td></tr>
                         </tbody>
                     </table>
                 </div>
-                <div class="actions">
-                    <button class="btn primary" type="button" onclick="addManualProfile()">+ Ajouter un profil de veille</button>
-                </div>
+                <div class="actions"><button class="btn primary" type="button" onclick="addManualProfile()">+ Ajouter un profil de veille</button></div>
             </div>
-
             <div class="card" style="margin-top:14px">
                 <h3>Accès rapides aux plateformes</h3>
-                <p class="muted">Cliquez sur « Ouvrir ». Les identifiants renseignés sont conservés uniquement en local dans votre navigateur.</p>
                 <div class="table">
-                    <table>
-                        <thead><tr><th>Plateforme</th><th>Usage</th><th>Identifiant</th><th>Mot de passe</th><th>Accès</th></tr></thead>
-                        <tbody id="accessRows"></tbody>
-                    </table>
+                    <table><thead><tr><th>Plateforme</th><th>Usage</th><th>Identifiant</th><th>Mot de passe</th><th>Accès</th></tr></thead><tbody id="accessRows"></tbody></table>
                 </div>
                 <div class="actions">
-                    <button class="btn primary" type="button" onclick="savePlatformAccess()">Enregistrer les accès localement</button>
+                    <button class="btn primary" type="button" onclick="savePlatformAccess()">Enregistrer les accès</button>
                     <button class="btn" type="button" onclick="addCustomPlatform()">+ Ajouter une plateforme</button>
-                    <button class="btn" type="button" onclick="clearPlatformAccess()">Effacer les accès</button>
+                    <button class="btn" type="button" onclick="clearPlatformAccess()">Effacer</button>
                 </div>
             </div>
-
             <div class="card" style="margin-top:14px">
                 <h3>Base marchés et mise à jour (API BOAMP & Saisie manuelle)</h3>
-                <p class="muted">Interrogez l'API publique BOAMP selon les mots-clés de l'entreprise active ou ajoutez manuellement une nouvelle consultation à analyser.</p>
                 <div class="actions">
                     <button class="btn primary" type="button" onclick="searchBoampMarkets()">Rechercher les marchés BOAMP</button>
                     <button class="btn teal" type="button" onclick="addNewMarketManual()">+ Ajouter un nouveau marché à analyser</button>
                 </div>
                 <div id="boampSearchInfo" class="alert"><b>Base prête.</b> Vos statuts, actions et notes restent sauvegardés localement.</div>
                 <div class="table">
-                    <table>
-                        <thead><tr><th>Référence / source</th><th>Objet</th><th>Acheteur</th><th>Date limite</th><th>Statut</th><th>Suivi interne</th></tr></thead>
-                        <tbody id="marketBaseRows"></tbody>
-                    </table>
+                    <table><thead><tr><th>Référence / source</th><th>Objet</th><th>Acheteur</th><th>Date limite</th><th>Statut</th><th>Suivi interne</th></tr></thead><tbody id="marketBaseRows"></tbody></table>
                 </div>
             </div>
         `;
-        renderManualProfiles();
-        platformAccessV2();
-        renderMarketBase();
+        renderManualProfiles(); platformAccessV2(); renderMarketBase();
     }
 
     function renderManualProfiles() {
@@ -285,7 +191,7 @@ function getManualProfiles() {
         body.querySelectorAll('tr[data-manual-watch]').forEach(r => r.remove());
         getManualProfiles().forEach((p, i) => {
             const tr = document.createElement('tr'); tr.dataset.manualWatch = 'true';
-            tr.innerHTML = `<td><b>MAN-${String(i+1).padStart(2,'0')}</b></td><td><input value="${escAttr(p.platform)}" placeholder="Plateforme" oninput="updateManualProfile(${i},'platform',this.value)"></td><td><input value="${escAttr(p.zone)}" placeholder="Départements / zone" oninput="updateManualProfile(${i},'zone',this.value)"></td><td><input value="${escAttr(p.cpv)}" placeholder="Codes CPV" oninput="updateManualProfile(${i},'cpv',this.value)"></td><td><input value="${escAttr(p.keywords)}" placeholder="Mots-clés" oninput="updateManualProfile(${i},'keywords',this.value)"></td><td><select oninput="updateManualProfile(${i},'status',this.value)"><option ${p.status==='Actif'?'selected':''}>Actif</option><option ${p.status==='À paramétrer'?'selected':''}>À paramétrer</option><option ${p.status==='En pause'?'selected':''}>En pause</option></select><br><button class="btn" style="margin-top:5px" type="button" onclick="removeManualProfile(${i})">Supprimer</button></td>`;
+            tr.innerHTML = '<td><b>MAN-' + String(i+1).padStart(2,'0') + '</b></td><td><input value="' + escAttr(p.platform) + '" placeholder="Plateforme" oninput="updateManualProfile(' + i + ',\'platform\',this.value)"></td><td><input value="' + escAttr(p.zone) + '" placeholder="Zone" oninput="updateManualProfile(' + i + ',\'zone\',this.value)"></td><td><input value="' + escAttr(p.cpv) + '" placeholder="CPV" oninput="updateManualProfile(' + i + ',\'cpv\',this.value)"></td><td><input value="' + escAttr(p.keywords) + '" placeholder="Mots-clés" oninput="updateManualProfile(' + i + ',\'keywords\',this.value)"></td><td><select oninput="updateManualProfile(' + i + ',\'status\',this.value)"><option ' + (p.status==='Actif'?'selected':'') + '>Actif</option><option ' + (p.status==='À paramétrer'?'selected':'') + '>À paramétrer</option></select><br><button class="btn" style="margin-top:5px" type="button" onclick="removeManualProfile(' + i + ')">Suppr.</button></td>';
             body.append(tr);
         });
     }
@@ -295,55 +201,51 @@ function getManualProfiles() {
 
     function platformAccessV2() {
         const base = [
-            { name:'BOAMP', usage:'Compte alerte et recherche', url:'https://boamp.fr' },
-            { name:'AW Solutions Marchés Publics', usage:'Profil acheteur / veille', url:'https://awsolutions.fr' },
-            { name:'MPE76', usage:'Retrait DCE, questions et dépôt', url:'https://mpe76.fr' },
-            { name:'Chorus DUME', usage:'Création, réutilisation et export DUME', url:'https://chorus-pro.gouv.fr', dume:true }
+            { name:'BOAMP', usage:'Compte alerte et recherche', url:'https://compte.boamp.fr' },
+            { name:'AW Solutions Marchés Publics', usage:'Profil acheteur / veille', url:'https://www.awsolutions.fr' },
+            { name:'MPE76', usage:'Retrait DCE, questions et dépôt', url:'https://www.mpe76.fr' },
+            { name:'Chorus DUME', usage:'Création, réutilisation et export DUME', url:'https://dume.chorus-pro.gouv.fr', dume:true }
         ];
-        const saved = JSON.parse(localStorage.getItem('mp-app-access-v13') || '{}');
+        const saved = JSON.parse(localStorage.getItem('mp-app-access-v14') || '{}');
         const all = base.concat(saved.custom || []);
         if (!$('accessRows')) return;
         $('accessRows').innerHTML = all.map((p, i) => {
             const cred = saved.credentials?.[i] || {}; const isCustom = i >= base.length;
-            const pCell = isCustom ? `<input id="pa-name-${i}" value="${escAttr(p.name)}" placeholder="Plateforme" oninput="updateCustomPlatform(${i-base.length},'name',this.value)"><input style="margin-top:5px" id="pa-url-${i}" value="${escAttr(p.url)}" placeholder="https://..." oninput="updateCustomPlatform(${i-base.length},'url',this.value)">` : `<b>${escAttr(p.name)}</b>`;
-            const uCell = isCustom ? `<input id="pa-usage-${i}" value="${escAttr(p.usage)}" placeholder="Usage" oninput="updateCustomPlatform(${i-base.length},'usage',this.value)">` : escAttr(p.usage);
-            const pwd = p.dume ? `<input disabled placeholder="Non requis (DUME)" style="background:#edf1f4">` : `<div style="display:flex;gap:5px"><input id="pa-password-${i}" type="password" value="${escAttr(cred.password||'')}" placeholder="Mot de passe"><button class="btn" type="button" onclick="const el=$('pa-password-${i}');el.type=el.type==='password'?'text':'password'">Voir</button></div>`;
-            return `<tr><td>${pCell}</td><td>${uCell}</td><td><input id="pa-login-${i}" value="${escAttr(cred.login||'')}" placeholder="Identifiant"></td><td>${pwd}</td><td>${p.url?`<a class="btn primary" href="${escAttr(p.url)}" target="_blank" rel="noopener">Ouvrir</a>`:''}${isCustom?`<br><button class="btn" style="margin-top:5px" type="button" onclick="removeCustomPlatform(${i-base.length})">Supprimer</button>`:''}</td></tr>`;
+            const pCell = isCustom ? '<input id="pa-name-' + i + '" value="' + escAttr(p.name) + '" placeholder="Plateforme" oninput="updateCustomPlatform(' + (i-base.length) + ',\'name\',this.value)"><input style="margin-top:5px" id="pa-url-' + i + '" value="' + escAttr(p.url) + '" placeholder="https://..." oninput="updateCustomPlatform(' + (i-base.length) + ',\'url\',this.value)">' : '<b>' + escAttr(p.name) + '</b>';
+            const uCell = isCustom ? '<input id="pa-usage-' + i + '" value="' + escAttr(p.usage) + '" placeholder="Usage" oninput="updateCustomPlatform(' + (i-base.length) + ',\'usage\',this.value)">' : escAttr(p.usage);
+            const pwd = p.dume ? '<input disabled placeholder="Non requis (DUME)" style="background:#edf1f4">' : '<div style="display:flex;gap:5px"><input id="pa-password-' + i + '" type="password" value="' + escAttr(cred.password||'') + '" placeholder="Mot de passe"><button class="btn" type="button" onclick="const el=$(\'pa-password-' + i + '\');el.type=el.type===\'password\'?\'text\':\'password\'">Voir</button></div>';
+            return '<tr><td>' + pCell + '</td><td>' + uCell + '</td><td><input id="pa-login-' + i + '" value="' + escAttr(cred.login||'') + '" placeholder="Identifiant"></td><td>' + pwd + '</td><td>' + (p.url ? '<a class="btn primary" href="' + escAttr(p.url) + '" target="_blank" rel="noopener">Ouvrir</a>' : '') + (isCustom ? '<br><button class="btn" style="margin-top:5px" type="button" onclick="removeCustomPlatform(' + (i-base.length) + ')">Suppr.</button>' : '') + '</td></tr>';
         }).join('');
     }
-    function updateCustomPlatform(i, k, v) { const f = JSON.parse(localStorage.getItem('mp-app-access-v13') || '{}'); f.custom[i][k] = v; localStorage.setItem('mp-app-access-v13', JSON.stringify(f)); }
-    function addCustomPlatform() { const f = JSON.parse(localStorage.getItem('mp-app-access-v13') || '{}'); f.custom = f.custom || []; f.custom.push({ name:'', usage:'', url:'' }); localStorage.setItem('mp-app-access-v13', JSON.stringify(f)); platformAccessV2(); }
-    function removeCustomPlatform(i) { const f = JSON.parse(localStorage.getItem('mp-app-access-v13') || '{}'); f.custom.splice(i, 1); localStorage.setItem('mp-app-access-v13', JSON.stringify(f)); platformAccessV2(); }
+    function updateCustomPlatform(i, k, v) { const f = JSON.parse(localStorage.getItem('mp-app-access-v14') || '{}'); f.custom[i][k] = v; localStorage.setItem('mp-app-access-v14', JSON.stringify(f)); }
+    function addCustomPlatform() { const f = JSON.parse(localStorage.getItem('mp-app-access-v14') || '{}'); f.custom = f.custom || []; f.custom.push({ name:'', usage:'', url:'' }); localStorage.setItem('mp-app-access-v14', JSON.stringify(f)); platformAccessV2(); }
+    function removeCustomPlatform(i) { const f = JSON.parse(localStorage.getItem('mp-app-access-v14') || '{}'); f.custom.splice(i, 1); localStorage.setItem('mp-app-access-v14', JSON.stringify(f)); platformAccessV2(); }
     function savePlatformAccess() {
-        const f = JSON.parse(localStorage.getItem('mp-app-access-v13') || '{}'); f.credentials = {};
-Utilisez le code avec précaution.
-for (let i = 0; i < $('accessRows').rows.length; i++) f.credentials[i] = { login:$('pa-login-'+i)?.value||'', password:$('pa-password-'+i)?.value||'' };
-localStorage.setItem('mp-app-access-v13', JSON.stringify(f)); alert('Accès enregistrés localement.');
-}
-function clearPlatformAccess() { if (confirm('Effacer les identifiants enregistrés ?')) { localStorage.removeItem('mp-app-access-v13'); platformAccessV2(); } }
-function renderMarketBase() {
-const target = $('marketBaseRows'); if (!target) return;
-const items = marketBase();
-target.innerHTML = items.map((m, i) => `
-${escAttr(m.source)}
-`).join('');
+        const f = JSON.parse(localStorage.getItem('mp-app-access-v14') || '{}'); f.credentials = {};
+        for (let i = 0; i < $('accessRows').rows.length; i++) f.credentials[i] = { login:$('pa-login-'+i)?.value||'', password:$('pa-password-'+i)?.value||'' };
+        localStorage.setItem('mp-app-access-v14', JSON.stringify(f)); alert('Accès enregistrés.');
+    }
+    function clearPlatformAccess() { if (confirm('Effacer les identifiants ?')) { localStorage.removeItem('mp-app-access-v14'); platformAccessV2(); } }
+
+    function renderMarketBase() {
+        const target = $('marketBaseRows'); if (!target) return;
+        const items = marketBase();
+target.innerHTML = items.map((m, i) => '' + escAttr(m.source) + '<option ' + (m.status==='À qualifier'?'selected':'') + '>À qualifier<option ' + (m.status==='En cours de traitement'?'selected':'') + '>En cours de traitement<option ' + (m.status==='Partenariat'?'selected':'') + '>Partenariat<option ' + (m.status==='Écarté'?'selected':'') + '>ÉcartéAnalyser' + (m.key !== 'case-leon-moussinac' ? 'Suppr.' : '') + '').join('');
 }
 function updateMarket(i, k, v) { const items = marketBase(); items[i][k] = v; saveMarketBase(items); if (typeof improveDashboard === 'function') improveDashboard(); }
 function addNewMarketManual() {
-const items = marketBase();
-const key = 'market-' + Date.now();
-items.unshift({ key, source:'Saisie manuelle', reference:'REF-' + String(items.length+1).padStart(2,'0'), object:'Nouveau marché à qualifier', buyer:'Acheteur public', deadline:'', status:'À qualifier', action:'Importer le DCE et qualifier.', notes:'' });
+const items = marketBase(); const key = 'market-' + Date.now();
+items.unshift({ key, source:'Saisie manuelle', reference:'REF-' + String(items.length+1).padStart(2,'0'), object:'Nouveau marché à qualifier', buyer:'Acheteur public', deadline:'', status:'À qualifier', action:'Importer le DCE et qualifier.' });
 saveMarketBase(items); renderMarketBase(); openMarketAnalysis(key);
 }
-function removeMarket(i) { if (!confirm('Supprimer ce marché de la base ?')) return; const items = marketBase(); items.splice(i, 1); saveMarketBase(items); renderMarketBase(); improveDashboard(); }
+function removeMarket(i) { if (!confirm('Supprimer ce marché ?')) return; const items = marketBase(); items.splice(i, 1); saveMarketBase(items); renderMarketBase(); improveDashboard(); }
 async function searchBoampMarkets() {
 const info = $('boampSearchInfo'); info.className = 'alert'; info.innerHTML = 'Recherche BOAMP en cours…';
 try {
 const res = await fetch('boamp.fr');
 if (!res.ok) throw new Error();
 const data = await res.json();
-const companyKeywords = (getCompanyProfile().activities + ' ' + getCompanyProfile().cpv).toLowerCase().split(/[,;.\s]+/).filter(w => w.length > 4);
-const terms = companyKeywords.length ? companyKeywords : ['sol souple', 'aire de jeux', 'epdm'];
+const terms = ['sol souple', 'aire de jeux', 'epdm', 'revêtement de sol', 'terrain de jeux'];
 const items = marketBase(); let added = 0;
 (data.results || []).forEach(rec => {
 const f = rec.fields || rec; const all = JSON.stringify(f).toLowerCase();
@@ -351,19 +253,18 @@ if (!terms.some(t => all.includes(t))) return;
 const ref = f.idweb || f.reference || rec.id || 'BOAMP';
 const key = 'boamp:' + String(ref).toLowerCase();
 if (items.some(it => it.key === key)) return;
-items.unshift({ key, source:'BOAMP API', reference:String(ref), object:String(f.objet || f.intitule || 'Avis BOAMP'), buyer:String(f.acheteur || f.nomorganisme || 'Collectivité'), deadline:String(f.datelimitereponse || ''), status:'À qualifier', action:'Lire l’avis et télécharger le DCE.', notes:'' });
+items.unshift({ key, source:'BOAMP API', reference:String(ref), object:String(f.objet || f.intitule || 'Avis BOAMP'), buyer:String(f.acheteur || f.nomorganisme || 'Collectivité'), deadline:String(f.datelimitereponse || ''), status:'À qualifier', action:'Lire l’avis et télécharger le DCE.' });
 added++;
 });
 saveMarketBase(items); renderMarketBase(); improveDashboard();
-info.className = 'alert ok'; info.innerHTML = <b>Mise à jour BOAMP terminée :</b> ${added} nouveau(x) marché(s) pertinent(s) ajouté(s).;
+info.className = 'alert ok'; info.innerHTML = 'Mise à jour BOAMP terminée : ' + added + ' nouveau(x) marché(s) ajouté(s).';
 } catch (e) {
-info.className = 'alert block'; info.innerHTML = 'Recherche BOAMP indisponible : Le navigateur bloque la requête externe ou l’API est momentanément inaccessible.';
+info.className = 'alert block'; info.innerHTML = 'Recherche BOAMP indisponible : Requête bloquée par le navigateur ou API indisponible.';
 }
 }
-// --- 4. ONGLET ANALYSE DCE (C2 — Multi-marchés + Import fichiers + Export Word) ---
 function marketAnalyses() {
-try { const s = JSON.parse(localStorage.getItem('mp-app-analyses-v13') || 'null'); if (s && s['case-leon-moussinac']) return s; } catch (e) {}
-const init = {
+try { const s = JSON.parse(localStorage.getItem('mp-app-analyses-v14') || 'null'); if (s && s['case-leon-moussinac']) return s; } catch (e) {}
+return {
 'case-leon-moussinac': {
 docs: 'AAPC (2 p.), Règlement de Consultation (16 p.), Contrat valant AE et CCAP (12 p.), CCTP (11 p.). [Manquants : BPU, DQE, Plans]',
 buyerEmail: 'Plateforme mpe76.fr (canal anonyme obligatoire - Art. 10 RC)',
@@ -374,63 +275,35 @@ questions: "Q1 (Délais) : Pouvez-vous confirmer que le délai d'exécution est 
 requiredPieces: "DUME électronique (XML + PDF), Kbis, Attestation fiscale, Attestation URSSAF, Assurance RC/Décennale, RIB, CA 3 exercices, Références travaux, Présentation & organigramme, Qualification Qualipaysage P110, Acte d’engagement/contrat, BPU, DQE, Mémoire technique, Fiche provenance matériaux, Attestation de visite, Copie de sauvegarde"
 }
 };
-localStorage.setItem('mp-app-analyses-v13', JSON.stringify(init));
-return init;
 }
-function saveMarketAnalyses(items) { localStorage.setItem('mp-app-analyses-v13', JSON.stringify(items)); }
-function buildDcePage() {
-        const card = document.createElement('div');
-        card.className = 'card';
+function saveMarketAnalyses(items) { localStorage.setItem('mp-app-analyses-v14', JSON.stringify(items)); }
+
+---
+
+### Étape 4 : Coller le Bloc 3 (Fin de page — corrigé)
+Cliquez sur **Copier** en bas à droite du cadre ci-dessous, puis faites **`Cmd + V`** à la suite du Bloc 2 dans GitHub, vérifiez que la dernière ligne est **`</html>`**, et cliquez sur **Commit changes...** :
+
+```javascript
+    function buildDcePage() {
+        const card = document.createElement('div'); card.className = 'card';
         card.innerHTML = `
             <div class="grid">
-                <div>
-                    <label>Marché à analyser</label>
-                    <select id="analysis-market" onchange="renderIndividualAnalysis()"></select>
-                </div>
-                <div>
-                    <label>Contact acheteur / canal questions</label>
-                    <input id="analysis-buyer-email" type="text" placeholder="Ex. profil acheteur ou e-mail" onchange="saveIndividualAnalysis()">
-                </div>
-                <div>
-                    <label>Pièces DCE disponibles</label>
-                    <input id="analysis-docs" type="text" placeholder="Ex. RC, CCTP, CCAP, BPU, DQE, Plans" onchange="saveIndividualAnalysis()">
-                </div>
-                <div>
-                    <label>Date limite des questions (RC)</label>
-                    <input id="analysis-question-deadline" type="date" onchange="saveIndividualAnalysis()">
-                </div>
+                <div><label>Marché à analyser</label><select id="analysis-market" onchange="renderIndividualAnalysis()"></select></div>
+                <div><label>Contact acheteur / canal questions</label><input id="analysis-buyer-email" type="text" placeholder="Ex. profil acheteur ou e-mail" onchange="saveIndividualAnalysis()"></div>
+                <div><label>Pièces DCE disponibles</label><input id="analysis-docs" type="text" placeholder="Ex. RC, CCTP, CCAP, BPU, DQE, Plans" onchange="saveIndividualAnalysis()"></div>
+                <div><label>Date limite des questions (RC)</label><input id="analysis-question-deadline" type="date" onchange="saveIndividualAnalysis()"></div>
                 <div class="full">
                     <div class="dce-upload">
                         <h4>Importer les pièces du DCE (stockage local navigateur)</h4>
-                        <p class="muted" style="margin-bottom:8px">Ajoutez les fichiers PDF, Word ou Excel du marché sélectionné pour les conserver dans votre dossier.</p>
                         <input id="analysis-dce-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.png,.jpg">
-                        <div class="actions">
-                            <button class="btn primary" type="button" onclick="addDceFiles()">+ Joindre les fichiers sélectionnés</button>
-                        </div>
-                        <div class="table" style="margin-top:8px">
-                            <table>
-                                <thead><tr><th>Fichier DCE</th><th>Taille</th><th>Action</th></tr></thead>
-                                <tbody id="analysisDceFileRows"></tbody>
-                            </table>
-                        </div>
+                        <div class="actions"><button class="btn primary" type="button" onclick="addDceFiles()">+ Joindre les fichiers sélectionnés</button></div>
+                        <div class="table" style="margin-top:8px"><table><thead><tr><th>Fichier DCE</th><th>Taille</th><th>Action</th></tr></thead><tbody id="analysisDceFileRows"></tbody></table></div>
                     </div>
                 </div>
-                <div class="full">
-                    <label>1. Synthèse du besoin, critères et clauses RSE / Environnement</label>
-                    <textarea id="analysis-summary" style="min-height:170px" onchange="saveIndividualAnalysis()"></textarea>
-                </div>
-                <div>
-                    <label>2. Incohérences & points de vigilance relevés</label>
-                    <textarea id="analysis-issues" style="min-height:210px" onchange="saveIndividualAnalysis()"></textarea>
-                </div>
-                <div>
-                    <label>3. Questions anonymes à poser à l'acheteur</label>
-                    <textarea id="analysis-questions" style="min-height:210px" onchange="saveIndividualAnalysis()"></textarea>
-                </div>
-                <div class="full">
-                    <label>4. Pièces exigées par le RC / DCE (alimente la checklist Contrôle & Dépôt)</label>
-                    <textarea id="analysis-required-pieces" style="min-height:60px" onchange="saveIndividualAnalysis()"></textarea>
-                </div>
+                <div class="full"><label>1. Synthèse du besoin, critères et clauses RSE / Environnement</label><textarea id="analysis-summary" style="min-height:170px" onchange="saveIndividualAnalysis()"></textarea></div>
+                <div><label>2. Incohérences & points de vigilance relevés</label><textarea id="analysis-issues" style="min-height:210px" onchange="saveIndividualAnalysis()"></textarea></div>
+                <div><label>3. Questions anonymes à poser à l'acheteur</label><textarea id="analysis-questions" style="min-height:210px" onchange="saveIndividualAnalysis()"></textarea></div>
+                <div class="full"><label>4. Pièces exigées par le RC / DCE</label><textarea id="analysis-required-pieces" style="min-height:60px" onchange="saveIndividualAnalysis()"></textarea></div>
             </div>
             <div class="actions">
                 <button class="btn primary" type="button" onclick="saveIndividualAnalysis();alert('Analyse enregistrée.')">Enregistrer l'analyse</button>
@@ -440,21 +313,18 @@ function buildDcePage() {
             <div style="margin-top:16px">
                 <h3>Prompt IA d'analyse adapté à l'entreprise active (C2)</h3>
                 <div class="prompt" id="individualPrompt"></div>
-                <div class="actions">
-                    <button class="btn" type="button" onclick="copy('individualPrompt','Prompt IA copié')">Copier le prompt IA</button>
-                </div>
+                <div class="actions"><button class="btn" type="button" onclick="copy('individualPrompt','Prompt IA copié')">Copier le prompt IA</button></div>
             </div>
         `;
-        $('dce').append(card);
-        renderIndividualAnalysis();
+        $('dce').append(card); renderIndividualAnalysis();
     }
 
-    function dceFilesMeta() { try { return JSON.parse(localStorage.getItem('mp-app-dce-files-v13') || '{}'); } catch (e) { return {}; } }
-    function saveDceFilesMeta(d) { localStorage.setItem('mp-app-dce-files-v13', JSON.stringify(d)); }
+    function dceFilesMeta() { try { return JSON.parse(localStorage.getItem('mp-app-dce-files-v14') || '{}'); } catch (e) { return {}; } }
+    function saveDceFilesMeta(d) { localStorage.setItem('mp-app-dce-files-v14', JSON.stringify(d)); }
     function renderDceFiles() {
         const body = $('analysisDceFileRows'); if (!body) return;
         const key = $('analysis-market')?.value; const files = dceFilesMeta()[key] || [];
-        body.innerHTML = files.length ? files.map((f, i) => `<tr><td><b>${escAttr(f.name)}</b></td><td>${readableSize(f.size)}</td><td><button class="btn" type="button" onclick="removeDceFile(${i})">Retirer</button></td></tr>`).join('') : '<tr><td colspan="3" class="muted">Aucun fichier importé pour ce marché.</td></tr>';
+        body.innerHTML = files.length ? files.map((f, i) => '<tr><td><b>' + escAttr(f.name) + '</b></td><td>' + readableSize(f.size) + '</td><td><button class="btn" type="button" onclick="removeDceFile(' + i + ')">Retirer</button></td></tr>').join('') : '<tr><td colspan="3" class="muted">Aucun fichier importé pour ce marché.</td></tr>';
     }
     function addDceFiles() {
         const input = $('analysis-dce-files'); const files = [...input.files]; const key = $('analysis-market').value;
@@ -468,7 +338,7 @@ function buildDcePage() {
     function renderIndividualAnalysis() {
         const select = $('analysis-market'); if (!select) return;
         const markets = marketBase(); const current = select.value || markets[0]?.key;
-        select.innerHTML = markets.map(m => `<option value="${m.key}" ${m.key === current ? 'selected' : ''}>${escAttr(m.reference + ' — ' + m.object)}</option>`).join('');
+        select.innerHTML = markets.map(m => '<option value="' + m.key + '" ' + (m.key === current ? 'selected' : '') + '>' + escAttr(m.reference + ' — ' + m.object) + '</option>').join('');
         const a = marketAnalyses()[select.value] || {};
         $('analysis-docs').value = a.docs || ''; $('analysis-buyer-email').value = a.buyerEmail || ''; $('analysis-question-deadline').value = a.questionDeadline || '';
         $('analysis-summary').value = a.summary || ''; $('analysis-issues').value = a.issues || ''; $('analysis-questions').value = a.questions || ''; $('analysis-required-pieces').value = a.requiredPieces || '';
@@ -482,47 +352,41 @@ function buildDcePage() {
     function buildIndividualPrompt() {
         const market = marketBase().find(m => m.key === $('analysis-market')?.value) || {};
         const comp = getCompanyProfile();
-        if ($('individualPrompt')) $('individualPrompt').innerText = `Agis en tant qu'expert en marchés publics. Analyse les pièces du DCE du marché « ${market.object || ''} » (Réf. ${market.reference || ''}, Acheteur : ${market.buyer || ''}) pour l'entreprise ${comp.name} (SIRET ${comp.siret}, activités : ${comp.activities}, zone : ${comp.area}).\n\n1. Synthétise l'objet, l'allotissement, la procédure, les durées, les critères d'attribution (avec pondérations) et les exigences RSE / environnementales.\n2. Produis une matrice comparative entre l'AAPC, le RC, le Contrat/CCAP et le CCTP pour détecter toutes les contradictions (dates, délais, validité des offres, délais de paiement, barèmes, pièces manquantes).\n3. Rédige les questions anonymes à poser à l'acheteur avant la date limite.\n4. Liste exhaustivement les pièces de candidature (DUME / DC1-DC2 / capacités) et d'offre à produire, en précisant le formalisme de dépôt et de signature électronique.\n5. Compare chaque exigence aux capacités de ${comp.name} et formule une recommandation argumentée (GO / NO GO / Sous-traitance).`;
+        if ($('individualPrompt')) $('individualPrompt').innerText = 'Agis en tant qu\'expert en marchés publics. Analyse les pièces du DCE du marché « ' + (market.object || '') + ' » (Réf. ' + (market.reference || '') + ', Acheteur : ' + (market.buyer || '') + ') pour l\'entreprise ' + comp.name + ' (SIRET ' + comp.siret + ', activités : ' + comp.activities + ', zone : ' + comp.area + ').\n\n1. Synthétise l\'objet, l\'allotissement, la procédure, les durées, les critères d\'attribution (avec pondérations) et les exigences RSE / environnementales.\n2. Produis une matrice comparative entre l\'AAPC, le RC, le Contrat/CCAP et le CCTP pour détecter toutes les contradictions (dates, délais, validité des offres, délais de paiement, barèmes, pièces manquantes).\n3. Rédige les questions anonymes à poser à l\'acheteur avant la date limite.\n4. Liste exhaustivement les pièces de candidature (DUME / DC1-DC2 / capacités) et d\'offre à produire, en précisant le formalisme de dépôt et de signature électronique.\n5. Compare chaque exigence aux capacités de ' + comp.name + ' et formule une recommandation argumentée (GO / NO GO / Sous-traitance).';
     }
     function exportIndividualWord() {
         const market = marketBase().find(m => m.key === $('analysis-market').value) || {}; const comp = getCompanyProfile();
         const esc = v => String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-        const html = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:36px;line-height:1.45}h1{font-size:20pt;color:#163c60}h2{font-size:13pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:4px;margin-top:22px}</style></head><body><h1>Analyse DCE — ${esc(market.reference)} (${esc(comp.name)})</h1><p><b>Marché :</b> ${esc(market.object)}<br><b>Acheteur :</b> ${esc(market.buyer)}<br><b>Date limite :</b> ${esc(market.deadline)}</p><h2>1. Synthèse du besoin, critères et clauses RSE</h2><p>${esc($('analysis-summary').value)}</p><h2>2. Anomalies et incohérences relevées</h2><p>${esc($('analysis-issues').value)}</p><h2>3. Questions anonymes à poser à l'acheteur</h2><p>${esc($('analysis-questions').value)}</p><h2>4. Pièces exigées par le RC / DCE</h2><p>${esc($('analysis-required-pieces').value)}</p></body></html>`;
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })); a.download = `Analyse_DCE_${String(market.reference||'marche').replace(/[^a-z0-9]/gi,'_')}.doc`; a.click();
+        const html = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:36px;line-height:1.45}h1{font-size:20pt;color:#163c60}h2{font-size:13pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:4px;margin-top:22px}</style></head><body><h1>Analyse DCE — ' + esc(market.reference) + ' (' + esc(comp.name) + ')</h1><p><b>Marché :</b> ' + esc(market.object) + '<br><b>Acheteur :</b> ' + esc(market.buyer) + '<br><b>Date limite :</b> ' + esc(market.deadline) + '</p><h2>1. Synthèse du besoin, critères et clauses RSE</h2><p>' + esc($('analysis-summary').value) + '</p><h2>2. Anomalies et incohérences relevées</h2><p>' + esc($('analysis-issues').value) + '</p><h2>3. Questions anonymes à poser à l\'acheteur</h2><p>' + esc($('analysis-questions').value) + '</p><h2>4. Pièces exigées par le RC / DCE</h2><p>' + esc($('analysis-required-pieces').value) + '</p></body></html>';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })); a.download = 'Analyse_DCE_' + String(market.reference||'marche').replace(/[^a-z0-9]/gi,'_') + '.doc'; a.click();
     }
     function openMarketAnalysis(key) {
         go('dce');
         if ($('analysis-market')) { $('analysis-market').value = key; renderIndividualAnalysis(); }
         if ($('planning-market')) { $('planning-market').value = key; buildPlanningPage(); }
-Utilisez le code avec précaution.
-if ($('submission-market')) { $('submission-market').value = key; buildControlePage(); }
-}
-// --- 5. CALCUL DU DEGRÉ D'URGENCE & TABLEAU DE BORD ---
-function computeUrgency(deadlineStr) {
-const m = String(deadlineStr || '').match(/(\d{2})/(\d{2})/(\d{4})/);
-if (!m) return { label: 'À planifier', cls: 'gray', rank: 4 };
-const target = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-const diffDays = Math.ceil((target - new Date()) / 86400000);
-if (diffDays < 0) return { label: 'Clôturé', cls: 'gray', rank: 5 };
-if (diffDays <= 7) return { label: Critique (J-${diffDays}), cls: 'rose', rank: 1 };
-if (diffDays <= 20) return { label: Urgent (J-${diffDays}), cls: 'amber', rank: 2 };
-return { label: Planifié (J-${diffDays}), cls: 'green', rank: 3 };
+        if ($('submission-market')) { $('submission-market').value = key; buildControlePage(); }
+    }
+
+    function computeUrgency(deadlineStr) {
+        const m = String(deadlineStr || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (!m) return { label: 'À planifier', cls: 'gray', rank: 4 };
+        const target = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        const diffDays = Math.ceil((target - new Date()) / 86400000);
+        if (diffDays < 0) return { label: 'Clôturé', cls: 'gray', rank: 5 };
+if (diffDays <= 7) return { label: 'Critique (J-' + diffDays + ')', cls: 'rose', rank: 1 };
+if (diffDays <= 20) return { label: 'Urgent (J-' + diffDays + ')', cls: 'amber', rank: 2 };
+return { label: 'Planifié (J-' + diffDays + ')', cls: 'green', rank: 3 };
 }
 function improveDashboard() {
 const markets = marketBase();
 const activeMarkets = markets.filter(m => m.status === 'En cours de traitement' || m.status === 'À qualifier');
 const analyses = marketAnalyses();
 const comp = getCompanyProfile();
-// Tri par urgence
 const sortedActive = [...activeMarkets].sort((a, b) => computeUrgency(a.deadline).rank - computeUrgency(b.deadline).rank);
 $('home').innerHTML = `
 
-
-Tableau de bord — ${escAttr(comp.name)}
-Suivi des réponses en cours, degré d'urgence de traitement et accès direct aux dossiers.
-+ Nouvelle opportunité (C1)
-Analyser un DCE (C2)
-
+Tableau de bord — ${escAttr(comp.name)}Suivi des réponses en cours, degré d'urgence de traitement et accès direct aux dossiers.
++ Nouvelle opportunité (C1)Analyser un DCE (C2)
 
 
 ${activeMarkets.length}Marchés suivisEn cours ou à qualifier
@@ -537,17 +401,15 @@ ${sortedActive.map(m => {
 const urg = computeUrgency(m.deadline);
 const a = analyses[m.key] || {};
 const issueCount = cleanAnalysisLines(a.issues).split('\n').filter(Boolean).length;
-return `
-`;}).join('')}
+return '' + urg.label + '' + escAttr(m.object) + '
+' + escAttr(m.reference) + '' + escAttr(m.buyer) + '' + escAttr(m.deadline || 'À préciser') + '' + escAttr(m.status) + '' + (a.summary ? 'Analysé · ' + issueCount + ' anomalie(s)' : 'Analyse DCE à lancer') + '
+' + escAttr(shortText(m.action, '', 85)) + 'Ouvrir le dossier';
+}).join('')}
 
 Degré d'urgence	Marché & Référence	Acheteur	Date limite	Statut	Synthèse & Vigilances	Action
-${urg.label}
-	\({escAttr(m.object)}</b><br><span class="muted">\){escAttr(m.reference)}	${escAttr(m.buyer)}	${escAttr(m.deadline || 'À préciser')}	${escAttr(m.status)}	{a.summary ? `<span class="badge green">Analysé</span> · <b>{issueCount} anomalie(s)` : 'Analyse DCE à lancer'}
-${escAttr(shortText(m.action, '', 85))}	
 
 `;
 }
-// --- 6. ONGLET RÉTROPLANNING VISUEL EN 4 PHASES (C5) ---
 function buildPlanningPage() {
 const markets = marketBase();
 const currentKey = $('planning-market')?.value || markets[0]?.key;
@@ -556,11 +418,12 @@ const isMoussinac = m.key === 'case-leon-moussinac';
 $('planning').innerHTML = `
 Rétroplanning structuré par phases (Compétence C5)
 Organisation visuelle des jalons de préparation, de la détection au dépôt électronique.
-Marché sélectionné
-${markets.map(x => <option value="${x.key}" ${x.key === m.key ? 'selected' : ''}>${escAttr(x.reference + ' — ' + x.object)}</option>).join('')}
-
-
+Marché sélectionné${markets.map(x => '<option value="' + x.key + '" ' + (x.key === m.key ? 'selected' : '') + '>' + escAttr(x.reference + ' — ' + x.object) + '').join('')}
 Échéance de dépôt
+
+
+
+
 Phase 1 · Qualification & DCE
 J-30 · Retrait identifié
 Création compte plateforme, téléchargement DCE et réunion Go/No-Go.
@@ -599,7 +462,6 @@ ${isMoussinac ? 'Cible 14/02' : 'Impératif'}
 
 `;
 }
-// --- 7. ONGLET CONTRÔLE & DÉPÔT (C3 / C6) ---
 function companyDocumentMetadata() {
 return [
 { type: 'Kbis ou extrait d’immatriculation', reference: 'Extrait < 3 mois', validUntil: '2027-04-30', name: 'Kbis_Entreprise.pdf' },
@@ -633,8 +495,7 @@ $('controle').innerHTML = `
 Contrôle qualité, classement et dépôt dématérialisé (Compétences C3 & C6)
 Vérifiez la complétude du pli, l'arborescence de classement et les règles de signature électronique avant dépôt.
 Marché à contrôler
-${markets.map(x => <option value="${x.key}" ${x.key === currentKey ? 'selected' : ''}>${escAttr(x.reference + ' — ' + x.object)}</option>).join('')}
-
+${markets.map(x => '<option value="' + x.key + '" ' + (x.key === currentKey ? 'selected' : '') + '>' + escAttr(x.reference + ' — ' + x.object) + '').join('')}
 
 
 
@@ -652,21 +513,20 @@ Signature électronique : Vérifier si le RC l'exige au dépôt ou uniquement à
 
 
 Checklist de contrôle avant dépôt
-{basePiecesList.map((p, i) => {
-const hasLib = docs.some(d => d.type.toLowerCase().includes(p[1].slice(0, 8).toLowerCase()));
-return `<tr><td><span class="badge blue">{p}\({p[1]}</b></td><td>\){p}\({hasLib ? '<span class="badge green">Disponible</span>' : '<span class="badge gray">Spécifique</span>'}</td><td><input type="checkbox" \){i < 8 ? 'checked' : ''}>`;
+${basePiecesList.map((p, i) => {
+const hasLib = docs.some(d => d.type.toLowerCase().includes(p.slice(0, 8).toLowerCase()));
+return '' + p + '' + p + '' + p + '' + (hasLib ? 'Disponible' : 'Spécifique') + '<input type="checkbox" ' + (i < 8 ? 'checked' : '') + '>';
 }).join('')}
 
 Volet	Pièce	Point de vigilance	Bibliothèque	Contrôlé
 
 `;
 }
-// --- 8. ONGLET CHORUS PRO COMPLET (C7) ---
 function chorusInvoices() {
-try { const s = JSON.parse(localStorage.getItem('mp-app-chorus-v13') || 'null'); if (s && s.length) return s; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('mp-app-chorus-v14') || 'null'); if (s && s.length) return s; } catch (e) {}
 return [{ num:'FAC-2027-001 (Exemple)', eng:'EJ-2027-76084-01', amount:'28 500,00 € TTC', date:'2027-03-31', status:'Mise en paiement' }];
 }
-function saveChorusInvoices(items) { localStorage.setItem('mp-app-chorus-v13', JSON.stringify(items)); }
+function saveChorusInvoices(items) { localStorage.setItem('mp-app-chorus-v14', JSON.stringify(items)); }
 function addChorusInvoice() {
 const num = $('ch-num').value.trim(), eng = $('ch-eng').value.trim(), amount = $('ch-amount').value.trim(), date = $('ch-date').value, status = $('ch-status').value;
 if (!num || !amount) { alert('Renseignez le numéro de facture et le montant.'); return; }
@@ -687,7 +547,7 @@ Cycle de vie et suivi des statuts sur Chorus Pro
 5. Mise en paiement / Mandatée
 Règles réglementaires : Délai légal de paiement des collectivités : 30 jours (art. R.2192-10 CCP). En cas de dépassement : intérêts moratoires (taux BCE + 8 points) + indemnité forfaitaire de recouvrement de 40 €.
 Procédure pas-à-pas de dépôt sur Chorus Pro
-1. Connexion & Rattachement : Accéder à https://chorus-pro.gouv.fr (support : 04.77.78.39.57). Vérifier le rattachement de l'utilisateur à \({escAttr(comp.name)} (SIRET \){escAttr(comp.siret)}) et les habilitations « Factures émises ».
+1. Connexion & Rattachement : Accéder à https://chorus-pro.gouv.fr (support : 04.77.78.39.57). Vérifier le rattachement de l'utilisateur à escAttr(comp.name) (SIRET {escAttr(comp.siret)}) et les habilitations « Factures émises ».
 2. Modes de dépôt acceptés : Saisie en ligne (mode portail), dépôt d'un fichier PDF natif (OCRisé) ou transmission de flux structuré (XML / Factur-X / EDI).
 3. Identifiants obligatoires du destinataire :
 4. Mentions légales et pièces jointes : N° et date de facture, n° de marché, RIB conforme à l'AE, détail HT / TVA / TTC, mention sous-traitance (paiement direct > 600 € TTC) ou groupement, et pièces justificatives (PV de réception, attachement).
@@ -700,13 +560,12 @@ Date de dépôt
 Statut Chorus ProDéposéeMise à dispositionSuspendue (pièce manquante)Rejetée (erreur SIRET / EJ)Mise en paiementMandatée / Payée
 
 + Enregistrer la facture
-{invoices.map((inv, idx) => `<tr><td><b>{escAttr(inv.num)}\({escAttr(inv.eng)}</td><td>\){escAttr(inv.amount)}\({escAttr(inv.date)}</td><td><span class="badge \){inv.status.includes('paiement')||inv.status.includes('Payée')?'green':inv.status.includes('Suspendue')||inv.status.includes('Rejetée')?'rose':'blue'}">\({escAttr(inv.status)}</span></td><td><button class="btn" type="button" onclick="removeChorusInvoice(\){idx})">Retirer`).join('')}
+${invoices.map((inv, idx) => '' + escAttr(inv.num) + '' + escAttr(inv.eng) + '' + escAttr(inv.amount) + '' + escAttr(inv.date) + '' + escAttr(inv.status) + 'Retirer').join('')}
 
 N° Facture	Engagement	Montant	Date	Statut	
 
 `;
 }
-// --- 9. ONGLETS FICHE ENTREPRISE & SOUS-TRAITANTS (Génériques & Réutilisables) ---
 function buildCompanyAndSubPages() {
 const c = getCompanyProfile();
 $('company').innerHTML = `
@@ -720,9 +579,7 @@ Activités et savoir-faire (utilisé pour le filtrage BOAMP et le prompt IA)${es
 Codes CPV ciblés
 Qualifications, assurances et références clés${escAttr(c.references)}
 
-
 Enregistrer le profil entreprise
-
 
 `;
 $('subcontractors').innerHTML = `
@@ -742,26 +599,12 @@ StatutPartenaire qualifié (mobilisable en renfort ou pour des prestations spéc
 `;
 }
 function saveCompanyFromForm() {
-const data = {
-name: $('co-name').value, siret: $('co-siret').value, city: $('co-city').value,
-area: $('co-area').value, activities: $('co-activities').value,
-cpv: $('co-cpv').value, references: $('co-references').value
-};
-saveCompanyProfileData(data);
+saveCompanyProfileData({ name:$('co-name').value, siret:('co-siret').value, city:('co-city').value, area:('co-area').value, activities:('co-activities').value, cpv:('co-cpv').value, references:('co-references').value });
 buildIndividualPrompt(); buildChorusPage(); improveDashboard();
 alert('Profil entreprise mis à jour dans toute l’application !');
 }
 function buildNavigation() {
-const pages = [
-['home', 'Tableau de bord'],
-['veille', 'C1 · Veilles & opportunités'],
-['dce', 'C2 · Analyse DCE'],
-['planning', 'C5 · Rétroplanning'],
-['controle', 'C3/C6 · Contrôle & dépôt'],
-['chorus', 'C7 · Chorus Pro'],
-['company', 'Fiche entreprise'],
-['subcontractors', 'C4 · Sous-traitants']
-];
+const pages = [['home','Tableau de bord'],['veille','C1 · Veilles & opportunités'],['dce','C2 · Analyse DCE'],['planning','C5 · Rétroplanning'],['controle','C3/C6 · Contrôle & dépôt'],['chorus','C7 · Chorus Pro'],['company','Fiche entreprise'],['subcontractors','C4 · Sous-traitants']];
 const nav = $('nav'); nav.innerHTML = '';
 pages.forEach(([id, label], idx) => {
 const btn = document.createElement('button'); btn.dataset.p = id; btn.textContent = label;
@@ -769,13 +612,4 @@ if (idx === 0) btn.classList.add('active');
 btn.onclick = () => go(id); nav.append(btn);
 });
 }
-// Lancement global
-buildNavigation();
-updateHeaderBrand();
-buildVeillePage();
-buildDcePage();
-buildPlanningPage();
-buildControlePage();
-buildChorusPage();
-buildCompanyAndSubPages();
-improveDashboard();
+buildNavigation(); updateHeaderBrand(); buildVeillePage(); buildDcePage(); buildPlanningPage(); buildControlePage(); buildChorusPage(); buildCompanyAndSubPages(); improveDashboard();
