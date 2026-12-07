@@ -547,4 +547,53 @@ function submissionStatus(key){const progress=submissionProgress(key);if(!progre
 const buildPromptForBuyerEmail=buildIndividualPrompt;buildIndividualPrompt=function(){buildPromptForBuyerEmail();const prompt=$('individualPrompt');if(prompt)prompt.innerText+='\n\nCONTACT ACHETEUR : relève l’adresse e-mail ou le canal de questions indiqué dans l’AAPC, le RC ou le profil acheteur. Restitue-le dans un format distinct « Contact acheteur : … ». Si aucune adresse n’est explicitement indiquée, écris « non trouvée dans les documents examinés » ; n’invente jamais d’adresse.'}
 renderTrackedMarkets=function(){const target=$('trackedMarketsRows');if(!target)return;const tracked=Object.entries(trackedMarkets()).filter(([,data])=>data.tracked);target.innerHTML=tracked.length?tracked.map(([key,data])=>{const market=marketBase().find(m=>m.key===key)||{},analysis=marketAnalyses()[key]||{},progress=submissionProgress(key),pieces=submissionStatus(key),deposit=latestDepositDate(key),question=suggestedQuestionDeadline(key),issueCount=cleanAnalysisLines(analysis.issues).split('\n').filter(Boolean).length,email=analysis.buyerEmail||'';const contact=email?'<a href="mailto:'+encodeURIComponent(email)+'">'+escAttr(email)+'</a>':'<span class="muted">À relever</span>';return '<tr><td><b>'+escAttr(market.object||key)+'</b><br><span class="muted">'+escAttr(market.reference||'')+'</span></td><td>'+contact+'</td><td><span class="badge amber">'+escAttr(market.deadline||'À renseigner')+'</span></td><td><input type="date" value="'+escAttr(question.date)+'" onchange="updateTrackedMarket(\''+key+'\',\'questionsDeadline\',this.value)"><br><span class="muted">'+escAttr(question.source)+'</span></td><td><input type="date" value="'+escAttr(data.buyerEmailDate||'')+'" onchange="updateTrackedMarket(\''+key+'\',\'buyerEmailDate\',this.value)"></td><td><input type="date" value="'+escAttr(data.buyerReplyDate||'')+'" onchange="updateTrackedMarket(\''+key+'\',\'buyerReplyDate\',this.value)"></td><td>'+escAttr(shortText(analysis.summary,'À analyser',110))+'<br><span class="badge '+(analysis.summary?'green':'amber')+'">'+(analysis.summary?'Analysé':'À analyser')+'</span></td><td><span class="badge '+(issueCount?'amber':'green')+'">'+issueCount+' anomalie(s)</span></td><td><span class="badge '+pieces.className+'">'+pieces.label+'</span><br><span class="muted">'+pieces.detail+'</span></td><td><span class="badge '+(deposit?'green':'rose')+'">'+escAttr(deposit||'À déposer')+'</span></td><td><input type="date" value="'+escAttr(data.invoiceDepositDate||'')+'" onchange="updateTrackedMarket(\''+key+'\',\'invoiceDepositDate\',this.value)"></td><td><button class="btn" onclick="openMarketAnalysis(\''+key+'\')">Dossier</button></td></tr>'}).join(''):'<tr><td colspan="12" class="muted">Aucun marché n’est encore retenu pour réponse. Cochez « Répondre à ce marché » après l’analyse DCE.</td></tr>'}
 renderIndividualAnalysis();renderSubmissionPage();restoreMainNavigationFinal();improveDashboard();
+
+/* FIX-DCE-PERSISTENCE-2026-12-07
+   Conserve les textes extraits par marché et rend le résultat visible dans l'interface.
+   L'analyse IA reste une étape externe : l'application prépare le prompt, elle ne l'exécute pas.
+*/
+function restoreDceExtractedForCurrentMarket(){
+  const key=$('analysis-market')?.value;
+  if(!key)return;
+  try{dceExtractedText=JSON.parse(localStorage.getItem('solsouple-dce-extracted-'+key)||'{}')}catch(e){dceExtractedText={}}
+}
+const buildPromptWithDcePersistence=buildIndividualPrompt;
+buildIndividualPrompt=function(){
+  restoreDceExtractedForCurrentMarket();
+  buildPromptWithDcePersistence();
+  const status=$('dce-extraction-status');
+  const count=Object.keys(dceExtractedText||{}).length;
+  if(status&&count)status.textContent=count+' pièce(s) avec texte extrait, conservées pour ce marché.';
+};
+const extractDceDocumentsWithPersistence=extractDceDocuments;
+extractDceDocuments=async function(){
+  await extractDceDocumentsWithPersistence();
+  const key=$('analysis-market')?.value;
+  if(key){
+    try{localStorage.setItem('solsouple-dce-extracted-'+key,JSON.stringify(dceExtractedText||{}))}catch(e){console.error('Sauvegarde locale des textes DCE impossible',e)}
+  }
+  buildIndividualPrompt();
+  const prompt=$('individualPrompt');
+  if(prompt)prompt.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+const prepareAnalysisWithFeedback=prepareIndividualAnalysis;
+prepareIndividualAnalysis=function(){
+  restoreDceExtractedForCurrentMarket();
+  prepareAnalysisWithFeedback();
+  buildIndividualPrompt();
+  const status=$('dce-extraction-status');
+  if(status)status.textContent='Prompt préparé. Copiez-le pour le transmettre à votre outil IA ; aucune analyse IA automatique n’est exécutée dans cette application.';
+  $('individualPrompt')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+const saveAnalysisWithFeedback=saveIndividualAnalysis;
+saveIndividualAnalysis=function(){
+  restoreDceExtractedForCurrentMarket();
+  saveAnalysisWithFeedback();
+  const status=$('dce-extraction-status');
+  if(status)status.textContent='Champs de l’analyse enregistrés dans ce navigateur. Les textes DCE extraits restent associés à ce marché.';
+};
+const analysisMarketSelect=$('analysis-market');
+if(analysisMarketSelect)analysisMarketSelect.addEventListener('change',()=>setTimeout(restoreDceExtractedForCurrentMarket,0));
+restoreDceExtractedForCurrentMarket();
+
 </script></body></html>
