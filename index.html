@@ -357,8 +357,11 @@ function loadDceLibrary(name,url){
 }
 async function fetchDceBlob(item){
   const encodedPath=item.path.split('/').map(encodeURIComponent).join('/');
-  const response=await fetch(SUPABASE_URL+'/storage/v1/object/authenticated/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'GET',headers:storageHeaders()});
-  if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error(item.name+' : HTTP '+response.status+(detail?' — '+detail:''))}
+  const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
+  if(!signed||!signed.signedURL)throw new Error(item.name+' : Supabase n’a pas fourni de lien temporaire de lecture.');
+  const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
+  const response=await fetch(url);
+  if(!response.ok)throw new Error(item.name+' : téléchargement du lien temporaire refusé (HTTP '+response.status+').');
   return response.blob();
 }
 async function extractDceText(item,blob){
@@ -407,10 +410,7 @@ async function extractDceDocuments(){
 async function downloadDceFile(i){
   const item=currentDceFiles()[i];if(!item)return;
   try{
-    const encodedPath=item.path.split('/').map(encodeURIComponent).join('/');
-    const response=await fetch(SUPABASE_URL+'/storage/v1/object/authenticated/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'GET',headers:storageHeaders()});
-    if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error('HTTP '+response.status+(detail?' — '+detail:''))}
-    const blob=await response.blob();
+    const blob=await fetchDceBlob(item);
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=item.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
   }catch(e){alert('Téléchargement impossible depuis Supabase.\\n'+e.message)}
 }
