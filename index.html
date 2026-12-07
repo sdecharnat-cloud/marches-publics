@@ -355,12 +355,14 @@ function storageHeaders(extra={}){
   return Object.assign(headers,extra);
 }
 async function uploadSharedFile(file,path){
+  if(typeof ensureFreshSession==='function')await ensureFreshSession();
   const safePath=path.split('/').map(encodeURIComponent).join('/');
   const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+safePath,{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'true'}),body:file});
   if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error('Stockage partagé refusé ('+response.status+') '+detail)}
   return path;
 }
 async function downloadSharedFile(path,name){
+  if(typeof ensureFreshSession==='function')await ensureFreshSession();
   const encodedPath=path.split('/').map(encodeURIComponent).join('/');
   const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
   if(!signed||!signed.signedURL)throw new Error('Lien temporaire de lecture indisponible.');
@@ -962,7 +964,7 @@ prepareIndividualAnalysis=function(){
     'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
     'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
-    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch'
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted'
   ];
   const SESSION_KEY='jury-demo-auth-session';
   let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
@@ -1000,7 +1002,19 @@ prepareIndividualAnalysis=function(){
       if(typeof improveDashboard==='function')improveDashboard();
     }finally{pauseSync=false}
   }
+  async function ensureFreshSession(){
+    if(!jurySession)return;
+    const expiresAt=Number(jurySession.expires_at||0);
+    if(expiresAt>Date.now()+120000)return;
+    if(!jurySession.refresh_token)throw new Error('Session expirée : reconnectez-vous à l’espace jury.');
+    const refreshed=await authRequest('token?grant_type=refresh_token',{refresh_token:jurySession.refresh_token});
+    jurySession=refreshed;
+    const saved={access_token:refreshed.access_token,refresh_token:refreshed.refresh_token,expires_at:Date.now()+Number(refreshed.expires_in||3600)*1000,user:refreshed.user||jurySession.user};
+    originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify(saved));
+    window.__juryAccessToken=refreshed.access_token;
+  }
   async function readShared(){
+    await ensureFreshSession();
     const url=SUPABASE_URL+'/rest/v1/jury_shared_state?id=eq.jury-demo&select=payload,updated_at';
     const res=await fetch(url,{headers:headers()});
     if(!res.ok)throw new Error('Lecture des données partagées impossible ('+res.status+'). Vérifier la table et les règles SQL.');
@@ -1010,6 +1024,7 @@ prepareIndividualAnalysis=function(){
     if(!jurySession||syncing)return;
     syncing=true;setStatus('synchronisation…');
     try{
+      await ensureFreshSession();
       const payload=snapshot();
       const res=await fetch(SUPABASE_URL+'/rest/v1/jury_shared_state?on_conflict=id',{
         method:'POST',headers:headers({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}),
