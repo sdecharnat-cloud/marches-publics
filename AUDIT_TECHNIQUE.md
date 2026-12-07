@@ -11,7 +11,7 @@ La version actuellement présente sur la branche ne doit pas encore être consid
 ## Constats vérifiés dans le code
 
 1. **Contenu éditorial injecté dans le JavaScript** : le fichier contient des lignes telles que « Utilisez le code avec précaution », « Étape 3 : Coller le Bloc 2 », des consignes GitHub et des délimiteurs Markdown ```javascript. Ces éléments ne sont pas du code de l'application et rendent le script invalide lorsqu'ils se trouvent dans le bloc JavaScript.
-2. **Recherche BOAMP non opérationnelle** : la fonction appelle `fetch('boamp.fr')`, qui n'est pas une URL d'API documentée et exploitable telle quelle. Le libellé « recherche API BOAMP en direct » est donc trompeur à ce stade. Il faut identifier et tester un endpoint officiel avant d'annoncer cette fonction comme active.
+2. **Recherche BOAMP — régression par rapport à V12** : dans V12, la fonction `searchBoampMarkets()` appelle bien l'endpoint `https://www.boamp.fr/api/explore/v2.1/catalog/datasets/boamp/records?limit=100`, lit `data.results`, filtre les avis sur les mots-clés métier et conserve les marchés déjà suivis sans écraser leurs statuts/actions. Dans la version actuelle de `marches-publics`, cet appel a été remplacé par `fetch('boamp.fr')`, qui est invalide. Il faut rétablir l'endpoint V12 et conserver sa logique de dédoublonnage et de mise à jour.
 3. **DCE** : les données de synthèse, anomalies, questions et pièces exigées sont stockées dans `localStorage`. Les fichiers importés sont enregistrés sous forme de métadonnées (nom et taille) uniquement ; leur contenu binaire n'est pas conservé.
 4. **Suivi des marchés** : la base de marchés est enregistrée dans `localStorage`. Le tableau de bord ne reprend que les statuts « En cours de traitement » et « À qualifier » ; les autres situations et étapes du cycle ne sont pas représentées.
 5. **Rétroplanning** : les jalons affichés sont essentiellement statiques et préremplis, notamment pour le cas Léon Moussinac. Ils ne constituent pas encore un planning piloté par les dates et actions réellement saisies.
@@ -31,4 +31,4 @@ La version actuellement présente sur la branche ne doit pas encore être consid
 
 ## Limites de cet audit
 
-Cet audit est une lecture statique du fichier GitHub. Aucun test navigateur réel ni test d'API n'a encore été exécuté. Les fonctions ne doivent donc pas être qualifiées de « validées » tant que ces tests n'ont pas été réalisés.
+Cet audit est une lecture statique du fichier GitHub et une comparaison ciblée avec le fichier V12 conservé dans les sources de travail. Le code V12 contient bien l'endpoint BOAMP ci-dessus. Aucun test navigateur réel ni test réseau de l'API n'a encore été exécuté. Les fonctions ne doivent donc pas être qualifiées de « validées » tant que ces tests n'ont pas été réalisés.
