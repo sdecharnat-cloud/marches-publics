@@ -355,7 +355,7 @@ function storageHeaders(extra={}){
   return Object.assign(headers,extra);
 }
 async function uploadSharedFile(file,path){
-  if(typeof ensureFreshSession==='function')await ensureFreshSession();
+  if(window.__ensureJurySession)await window.__ensureJurySession();
   const safePath=path.split('/').map(encodeURIComponent).join('/');
   const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+safePath,{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'true'}),body:file});
   if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error('Stockage partagé refusé ('+response.status+') '+detail)}
@@ -1013,6 +1013,7 @@ prepareIndividualAnalysis=function(){
     originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify(saved));
     window.__juryAccessToken=refreshed.access_token;
   }
+  window.__ensureJurySession=ensureFreshSession;
   async function readShared(){
     await ensureFreshSession();
     const url=SUPABASE_URL+'/rest/v1/jury_shared_state?id=eq.jury-demo&select=payload,updated_at';
