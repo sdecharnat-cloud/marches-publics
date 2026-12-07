@@ -1028,12 +1028,32 @@ prepareIndividualAnalysis=function(){
     originalSetItem.call(this,key,value);
     if(JURY_SYNC_KEYS.includes(String(key)))scheduleSync();
   };
+  async function migrateLocalFilesToSharedStorage(){
+    // Les anciens fichiers IndexedDB présents sur cet appareil sont copiés vers le bucket existant.
+    let migrated=0;
+    try{
+      const docs=typeof companyDocumentMetadata==='function'?companyDocumentMetadata():[];
+      if(docs.length){const db=await documentDb();for(const item of docs){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='02_Entreprise/Solsouple/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}saveCompanyDocumentMetadata(docs)}
+    }catch(e){console.warn('Migration des pièces Solsouple :',e)}
+    try{
+      const all=typeof subDocsMetadata==='function'?subDocsMetadata():{};const db=await subDocsDb();
+      for(const [profileId,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='03_Sous-traitants/'+safeStorageName(profileId)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
+      if(Object.keys(all).length){saveSubDocsMetadata(all)}
+    }catch(e){console.warn('Migration des pièces sous-traitants :',e)}
+    try{
+      const all=typeof depositProofMetadata==='function'?depositProofMetadata():{};const db=await depositProofDb();
+      for(const [marketKey,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='04_Depots/'+safeStorageName(marketKey)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
+      if(Object.keys(all).length){saveDepositProofMetadata(all)}
+    }catch(e){console.warn('Migration des preuves de dépôt :',e)}
+    if(migrated){setStatus(migrated+' ancien(s) fichier(s) transféré(s)');await writeShared()}
+  }
   async function connect(email,password){
     const data=await authRequest('token?grant_type=password',{email,password});
     jurySession=data;window.__juryAccessToken=data.access_token;originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000,user:data.user}));
     const rows=await readShared();
     if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null;setStatus('données partagées chargées')}
     else{await writeShared()}
+    await migrateLocalFilesToSharedStorage();
     shade.remove();startPolling();
   }
   document.getElementById('jury-auth-form').addEventListener('submit',async e=>{
@@ -1061,7 +1081,7 @@ prepareIndividualAnalysis=function(){
     const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
     if(saved&&saved.access_token&&saved.expires_at>Date.now()+60000){
       jurySession=saved;window.__juryAccessToken=saved.access_token;
-      readShared().then(rows=>{if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null}shade.remove();setStatus('session restaurée');startPolling()})
+      readShared().then(rows=>{if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null}migrateLocalFilesToSharedStorage().then(()=>writeShared());shade.remove();setStatus('session restaurée');startPolling()})
         .catch(err=>{jurySession=null;message(err.message+' Veuillez vous reconnecter.')});
     }
   }catch(e){}
