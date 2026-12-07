@@ -628,7 +628,7 @@ function buildBuyerMailDraft(){
   const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
   const questions=String($('analysis-questions')?.value||'').split(/\\n+/).map(x=>x.trim()).filter(Boolean);
   const subject='Questions relatives au marché '+(market.reference||'');
-  const body='Madame, Monsieur,\\n\\nDans le cadre de l’étude de votre consultation « '+(market.object||'')+' » (référence '+(market.reference||'à préciser')+'), nous souhaiterions obtenir les précisions suivantes :\\n\\n'+(questions.length?questions.map((q,i)=>(i+1)+'. '+q).join('\\n\\n'):'[Veuillez saisir les questions dans la rubrique « Questions à poser à l’acheteur ».') )+'\\n\\nNous vous remercions par avance pour votre retour et vous prions d’agréer, Madame, Monsieur, nos salutations distinguées.\\n\\nSolsouples';
+  const body='Madame, Monsieur,\\n\\nDans le cadre de l’étude de votre consultation « '+(market.object||'')+' » (référence '+(market.reference||'à préciser')+'), nous souhaiterions obtenir les précisions suivantes :\\n\\n'+(questions.length?questions.map((q,i)=>(i+1)+'. '+q).join('\\n\\n'):'[Veuillez saisir les questions dans la rubrique « Questions à poser à l’acheteur ».')+'\\n\\nNous vous remercions par avance pour votre retour et vous prions d’agréer, Madame, Monsieur, nos salutations distinguées.\\n\\nSolsouples';
   if($('buyer-mail-subject'))$('buyer-mail-subject').value=subject;
   if($('buyer-mail-body'))$('buyer-mail-body').value=body;
   const key=$('analysis-market')?.value;
