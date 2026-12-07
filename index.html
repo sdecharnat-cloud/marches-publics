@@ -915,7 +915,10 @@ buildIndividualPrompt=function(){
 '11. INFORMATIONS MANQUANTES / PLAN D’ACTION : action, responsable à désigner, échéance à déterminer à partir de la date limite réelle, dépendance et preuve attendue.',
 '12. CONCLUSION ET AVIS GO / GO SOUS RÉSERVES / NO GO / À INSTRUIRE : décision prudente, motivée par les exigences, capacités, risques, délais et pièces disponibles. Ne déclare pas une conformité acquise si elle n’a pas été vérifiée.',
 'FORMAT DES CHAMPS À RENSEIGNER :',
-'- Synthèse : rubriques 1 à 4 et résumé du besoin.',
+'- Synthèse : rubriques 1 à 4, avec les exigences administratives, critères et clauses RSE repérés.',
+'- missing_information : pièces/données absentes et plan d’action.',
+'- subcontracting_recommendation : capacités Solsouple et éventuel périmètre SAPOSE en sous-traitance complémentaire uniquement.',
+'- go_no_go : décision prudente et justification concise.'
 '- Incohérences / points de vigilance : rubrique 5 avec les champs demandés pour chaque constat.',
 '- Questions à poser à l’acheteur : rubrique 6, avec référence et motif.',
 '- Le mail à l’acheteur doit reprendre uniquement les questions validées, sans révéler la stratégie interne ni la décision GO/NO GO.',
@@ -948,12 +951,14 @@ exportIndividualWord=function(){
   const source=String(saved.analysisSource||'').trim();
   const notice=String(saved.demoNotice||'').trim();
   const noData='À compléter à partir du RC et des pièces du DCE. Ne pas déduire une exigence absente.';
+  const missing=String(saved.missingInformation||'').trim();
+  const subcontractDetail=String(saved.subcontractingRecommendation||'').trim()||'Solsouple demeure l’unique candidat et le titulaire pressenti. SAPOSE peut uniquement intervenir en sous-traitance complémentaire sur un périmètre identifié, après vérification de ses compétences, références, assurances et disponibilités. Ne jamais présenter SAPOSE comme candidat autonome ou cotraitant.';
   const section=(title,value,empty=noData)=>'<h2>'+title+'</h2><p>'+wordEscape(value||empty)+'</p>';
   const list=files.length?files.map(f=>'<li>'+wordEscape(f.name)+'</li>').join(''):'<li>Inventaire à compléter / vérifier dans le DCE.</li>';
-  const rows=(value)=>String(value||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>'<tr><td>'+wordEscape(x)+'</td><td>Source / article / page à préciser</td><td>Risque et action à qualifier</td></tr>').join('');
+  const rows=(value)=>String(value||'').split(/\\n+/).map(x=>x.trim()).filter(Boolean).map(x=>'<tr><td>'+wordEscape(x)+'</td><td>Source / article / page à préciser</td><td>Risque et action à qualifier</td></tr>').join('');
   const table=(value,label)=>value?'<table><thead><tr><th>'+label+'</th><th>Référence documentaire</th><th>Analyse / suite à donner</th></tr></thead><tbody>'+rows(value)+'</tbody></table>':'<p>'+noData+'</p>';
   const legal='Vérifier dans les pièces : définition du besoin et périmètre ; cohérence RC / CCAP / CCTP / BPU-DQE ; conditions d’exécution ; critères et sous-critères ; exigences administratives ; dispositions RSE et inclusion/handicap lorsqu’elles sont prévues. Pour chaque constat, indiquer le document, l’article ou la rubrique et la page. Distinguer fait établi, interprétation, point à vérifier et question. Cette grille ne constitue pas un avis juridique.';
-  const conclusion=String(saved.conclusion||saved.decision||'').trim()||'Décision à formaliser : GO / GO sous réserves / NO GO / À instruire. Justifier au regard des capacités propres de Solsouple, des exigences du DCE, du calendrier, des risques et des pièces disponibles.';
+  const conclusion=String(saved.conclusion||saved.decision||saved.goNoGo||'').trim()||'Décision à formaliser : GO / GO sous réserves / NO GO / À instruire. Justifier au regard des capacités propres de Solsouple, des exigences du DCE, du calendrier, des risques et des pièces disponibles.';
   const subcontract='Solsouple demeure l’unique candidat et le titulaire pressenti. SAPOSE peut uniquement intervenir en sous-traitance complémentaire sur un périmètre identifié, après vérification de ses compétences, références, assurances et disponibilités. Ne jamais présenter SAPOSE comme candidat autonome ou cotraitant.';
   const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:36px;line-height:1.42}h1{font-size:21pt;color:#163c60;margin:0 0 6px}h2{font-size:13.5pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:5px;margin-top:22px}p,li,td,th{font-size:10pt}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0 14px}td,th{border:1px solid #d7e2ea;padding:7px;vertical-align:top}th{background:#edf3f7;text-align:left}.muted{color:#637588}.notice{background:#fff6df;border:1px solid #e8cf8c;padding:10px}</style></head><body><h1>Rapport d’analyse de la consultation — '+wordEscape(market.reference||'')+'</h1><p class="muted"><b>Objet :</b> '+wordEscape(market.object||'')+'<br><b>Acheteur :</b> '+wordEscape(market.buyer||'')+'<br><b>Date limite :</b> '+wordEscape(market.deadline||'')+'</p>'+(source?'<p class="muted"><b>Origine :</b> '+wordEscape(source)+'</p>':'')+(notice?'<p class="notice"><b>Limite de l’analyse :</b> '+wordEscape(notice)+'</p>':'')+
   '<h2>1. Fiche AAPC — caractéristiques de la consultation (Cr3)</h2><p><b>Objet :</b> '+wordEscape(market.object||'Non renseigné')+'<br><b>Acheteur :</b> '+wordEscape(market.buyer||'Non renseigné')+'<br><b>Date limite :</b> '+wordEscape(market.deadline||'Non renseignée')+'<br>Procédure, lots, lieu, estimation et critères : à relever dans l’avis et à sourcer.</p>'+
@@ -963,8 +968,8 @@ exportIndividualWord=function(){
   '<h2>5. Anomalies, incohérences et points de vigilance (Cr4 / Cr12)</h2>'+table(issues,'Constat / anomalie')+
   '<h2>6. Questions à poser à l’acheteur (Cr4)</h2>'+table(questions,'Question à clarifier')+
   section('7. Exigences RSE, inclusion et handicap','À vérifier dans les clauses et critères du DCE. Relever les exigences explicites, les justificatifs attendus et les éventuelles absences ou ambiguïtés.')+
-  section('8. Pièces manquantes et actions à mener','À établir par rapprochement entre le RC, l’inventaire des pièces reçues et les documents à produire pour la candidature et l’offre.')+
-  section('9. Adéquation des capacités et sous-traitance',subcontract)+
+  section('8. Pièces manquantes et plan d’action',missing)+
+  section('9. Adéquation des capacités et sous-traitance',subcontractDetail)+
   section('10. Synthèse des risques et décision GO / NO GO',conclusion)+
   section('11. Traçabilité et références documentaires','Pour chaque information ou anomalie : nom du document, article ou rubrique, page ou feuille, extrait utile, qualification (fait / interprétation / à vérifier) et action associée.')+
   '<p class="muted">Référentiel de travail : RS7139 — Cr3 (analyse AAPC) et Cr4 (analyse DCE). Les rubriques Cr5 à Cr13 sont traitées dans les modules dédiés de l’application et doivent faire l’objet de preuves séparées. Toute mention « à compléter » signale une donnée non établie, et non une conformité acquise.</p></body></html>';
