@@ -419,12 +419,32 @@ async function removeDceFile(i){
   try{await storageRequest('/object/'+SUPABASE_BUCKET,{method:'DELETE',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:'',paths:[item.path]})});await refreshDceFiles();buildIndividualPrompt()}
   catch(e){alert('Suppression impossible. Vérifiez les règles Storage.\\n'+e.message)}
 }
+function applyLeonDemoFallback(reason){
+  const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
+  if(market.key!=='case-leon-moussinac'||typeof LEON_DCE_REVIEW==='undefined')return false;
+  $('analysis-summary').value=LEON_DCE_REVIEW.summary;
+  $('analysis-issues').value=LEON_DCE_REVIEW.issues;
+  $('analysis-questions').value=LEON_DCE_REVIEW.questions;
+  if(typeof buildBuyerEmail==='function')buildBuyerEmail();
+  const all=marketAnalyses();
+  all[market.key]={...(all[market.key]||{}),docs:$('analysis-docs')?.value||'',summary:LEON_DCE_REVIEW.summary,issues:LEON_DCE_REVIEW.issues,questions:LEON_DCE_REVIEW.questions,emailSubject:$('buyer-email-subject')?.value||'',emailBody:$('buyer-email-body')?.value||'',updatedAt:new Date().toISOString(),analysisSource:'Démonstration — analyse préétablie, sans appel IA',demoNotice:'Résultat préétabli à partir de la revue intégrée. Ce résultat ne constitue pas une nouvelle analyse automatique des documents importés.'};
+  saveMarketAnalyses(all);
+  if(typeof buildIndividualPrompt==='function')buildIndividualPrompt();
+  if(typeof renderMarketFollowUp==='function')renderMarketFollowUp();
+  const status=$('dce-extraction-status');
+  if(status)status.textContent='Mode démonstration : analyse préétablie affichée. Aucune analyse IA en temps réel n’a été exécutée.'+(reason?' Motif : '+reason:'');
+  alert('Mode démonstration activé : les encadrés sont remplis avec l’analyse préétablie de Léon Moussinac. Attention : ce résultat n’est pas une nouvelle analyse IA des pièces importées.');
+  return true;
+}
 async function launchDceAnalysis(){
   const docs=Object.entries(dceExtractedText||{}).map(([name,text])=>({name,text}));
-  if(!docs.length){alert('Commencez par extraire le contenu des pièces du DCE.');return}
   const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};
+  if(!docs.length){
+    if(applyLeonDemoFallback('aucun texte extrait'))return;
+    alert('Commencez par extraire le contenu des pièces du DCE.');return;
+  }
   let access=sessionStorage.getItem('solsouple-analysis-access')||'';
-  if(!access){access=prompt('Saisissez le code d’accès à l’analyse communiqué par l’administrateur :')||'';if(!access)return;sessionStorage.setItem('solsouple-analysis-access',access)}
+  if(!access){access=prompt('Saisissez le code d’accès à l’analyse communiqué par l’administrateur :')||'';if(!access){if(applyLeonDemoFallback('analyse IA non configurée'))return;return}sessionStorage.setItem('solsouple-analysis-access',access)}
   const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Lancer l’analyse');
   if(button){button.disabled=true;button.textContent='Analyse en cours…'}
   try{
@@ -449,11 +469,13 @@ async function launchDceAnalysis(){
     $('buyer-email-body').value=a.buyer_email_body||'';
     $('buyer-email-panel').hidden=false;
     const all=marketAnalyses();all[market.key]={...(all[market.key]||{}),docs:$('analysis-docs').value,summary:a.summary||'',issues:a.issues||'',questions:a.questions||'',emailSubject:a.buyer_email_subject||'',emailBody:a.buyer_email_body||'',goNoGo:a.go_no_go||'À instruire',missingInformation:a.missing_information||'',subcontractingRecommendation:a.subcontracting_recommendation||'',updatedAt:new Date().toISOString(),analysisSource:'IA - pièces extraites'};
-    saveMarketAnalyses(all);buildIndividualPrompt();renderMarketFollowUp();if(typeof improveDashboard==='function')improveDashboard();
+    saveMarketAnalyses(all);buildIndividualPrompt();if(typeof renderMarketFollowUp==='function')renderMarketFollowUp();if(typeof improveDashboard==='function')improveDashboard();
     const status=$('dce-extraction-status');if(status)status.textContent='Analyse IA terminée. Décision indicative : '+(a.go_no_go||'À instruire')+'. Vérifiez les constats et les sources avant toute décision.';
-    alert('Analyse terminée. Les trois encadrés et le projet de mail ont été alimentés et enregistrés sur cet appareil. Vérifiez les références aux pièces avant utilisation.');
-  }catch(e){alert('Analyse impossible : '+e.message)}
-  finally{if(button){button.disabled=false;button.textContent='Lancer l’analyse'}}
+    alert('Analyse IA terminée. Les encadrés et le projet de mail ont été alimentés et enregistrés. Vérifiez les références aux pièces avant utilisation.');
+  }catch(e){
+    if(!String(e.message||'').includes('Code d’accès invalide')&&applyLeonDemoFallback(e.message))return;
+    alert('Analyse impossible : '+e.message);
+  }finally{if(button){button.disabled=false;button.textContent='Lancer l’analyse'}}
 }
 function buildBuyerEmail(){var m=marketBase().find(function(x){return x.key===$('analysis-market').value})||{};var q=String($('analysis-questions').value||'').split(String.fromCharCode(10)).filter(Boolean);$('buyer-email-subject').value='Demande de précisions – '+(m.reference||m.object||'Consultation');$('buyer-email-body').value=['Madame, Monsieur,','','Dans le cadre de l’étude de votre consultation '+(m.reference||'')+' relative à '+(m.object||'')+', nous souhaiterions obtenir les précisions suivantes :','',q.length?q.map(function(x,i){return (i+1)+'. '+x}).join(String.fromCharCode(10)):'[Ajoutez vos questions dans l’encadré dédié.]','','Nous vous remercions par avance pour votre retour.','','Cordialement,','Solsouple'].join(String.fromCharCode(10));$('buyer-email-panel').hidden=false}
 function copyBuyerEmail(){var t='Objet : '+$('buyer-email-subject').value+String.fromCharCode(10,10)+$('buyer-email-body').value;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){alert('Projet de mail copié.')})}else{alert('Copie indisponible : sélectionnez le texte du mail.')}}
