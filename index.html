@@ -1014,8 +1014,8 @@ prepareIndividualAnalysis=function(){
     if(!jurySession.refresh_token)throw new Error('Session expirée : reconnectez-vous à l’espace jury.');
     const previousUser=jurySession.user;
     const refreshed=await authRequest('token?grant_type=refresh_token',{refresh_token:jurySession.refresh_token});
-    jurySession=Object.assign({},refreshed,{user:refreshed.user||previousUser});
-    const saved={access_token:refreshed.access_token,refresh_token:refreshed.refresh_token,expires_at:Date.now()+Number(refreshed.expires_in||3600)*1000,user:jurySession.user};
+    jurySession=Object.assign({},refreshed,{user:refreshed.user||previousUser,expires_at:Date.now()+Number(refreshed.expires_in||3600)*1000});
+    const saved={access_token:jurySession.access_token,refresh_token:jurySession.refresh_token,expires_at:jurySession.expires_at,user:jurySession.user};
     originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify(saved));
     window.__juryAccessToken=refreshed.access_token;
   }
@@ -1071,7 +1071,7 @@ prepareIndividualAnalysis=function(){
   }
   async function connect(email,password){
     const data=await authRequest('token?grant_type=password',{email,password});
-    jurySession=data;window.__juryAccessToken=data.access_token;originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000,user:data.user}));
+    jurySession=Object.assign({},data,{expires_at:Date.now()+Number(data.expires_in||3600)*1000});window.__juryAccessToken=data.access_token;originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify({access_token:jurySession.access_token,refresh_token:jurySession.refresh_token,expires_at:jurySession.expires_at,user:jurySession.user}));
     const rows=await readShared();
     if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null;setStatus('données partagées chargées')}
     else{await writeShared()}
