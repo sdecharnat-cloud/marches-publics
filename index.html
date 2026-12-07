@@ -804,4 +804,61 @@ prepareIndividualAnalysis=function(){
   if(market){select.value=market.key;renderIndividualAnalysis();prefillLeonDceFields();buildIndividualPrompt();}
 })();
 
+
+/* PROMPT JURY — toujours visible, complet et synchronisé avec les champs */
+(function keepJuryPromptVisible(){
+  const promptBox=document.getElementById('individualPrompt');
+  if(!promptBox)return;
+  const card=promptBox.closest('.card')||promptBox.parentElement;
+  if(card){
+    card.id='jury-prompt-card';
+    card.style.display='block';
+    card.style.visibility='visible';
+    card.style.opacity='1';
+    card.style.border='2px solid #147d78';
+    card.style.background='#ffffff';
+    card.style.marginTop='16px';
+    card.style.padding='16px';
+    let heading=document.getElementById('jury-prompt-heading');
+    if(!heading){
+      heading=document.createElement('div');
+      heading.id='jury-prompt-heading';
+      heading.innerHTML='<h3 style="margin:0 0 5px">Prompt transmis à l’intelligence artificielle — visible pour le jury</h3><p class="muted" style="margin:0 0 10px">Le texte ci-dessous est le prompt complet construit par l’application à partir du marché sélectionné, du profil Solsouple et des pièces extraites. Il reste consultable avant et après l’analyse.</p>';
+      card.insertBefore(heading,promptBox);
+    }
+    let copyButton=document.getElementById('copy-jury-prompt');
+    if(!copyButton){
+      copyButton=document.createElement('button');
+      copyButton.id='copy-jury-prompt';
+      copyButton.type='button';
+      copyButton.className='btn primary';
+      copyButton.textContent='Copier le prompt complet';
+      copyButton.onclick=()=>copy('individualPrompt','Prompt complet copié');
+      heading.appendChild(copyButton);
+    }
+  }
+  promptBox.style.display='block';
+  promptBox.style.visibility='visible';
+  promptBox.style.opacity='1';
+  promptBox.style.maxHeight='520px';
+  promptBox.style.overflow='auto';
+  promptBox.style.whiteSpace='pre-wrap';
+  promptBox.style.minHeight='180px';
+  const refresh=()=>{try{buildIndividualPrompt()}catch(e){console.error('Mise à jour du prompt jury impossible',e)}};
+  ['analysis-docs','analysis-summary','analysis-issues','analysis-questions','co-name','co-activities','analysis-buyer-email'].forEach(id=>{
+    const field=document.getElementById(id);
+    if(field&&!field.dataset.juryPromptListener){
+      field.addEventListener('input',refresh);
+      field.addEventListener('change',refresh);
+      field.dataset.juryPromptListener='1';
+    }
+  });
+  const marketSelect=document.getElementById('analysis-market');
+  if(marketSelect&&!marketSelect.dataset.juryPromptListener){
+    marketSelect.addEventListener('change',()=>setTimeout(()=>{restoreDceExtractedForCurrentMarket();refresh()},0));
+    marketSelect.dataset.juryPromptListener='1';
+  }
+  refresh();
+})();
+
 </script></body></html>
