@@ -1035,3 +1035,41 @@ exportIndividualWord=function(){
 };
 
 </script>
+
+
+<script>
+/* DASHBOARD-UNIFIED-PROCUREMENT-20261207 */
+(function(){
+  const previousDashboard=improveDashboard;
+  improveDashboard=function(){
+    previousDashboard();
+    const home=$('home');
+    if(!home||$('dashboard-cross-module'))return;
+    const companyDocs=companyDocumentMetadata();
+    const subDocs=Object.entries(subDocsMetadata()).flatMap(([profileId,items])=>(items||[]).map(item=>({...item,profileId})));
+    const allDocs=companyDocs.map(d=>({...d,owner:'Solsouple'})).concat(subDocs.map(d=>({...d,owner:subcontractorProfiles().find(p=>p.id===d.profileId)?.name||'Sous-traitant'})));
+    const expired=allDocs.filter(d=>d.validUntil&&documentStatus(d.validUntil)[0]==='Expirée');
+    const missingDate=allDocs.filter(d=>!d.validUntil);
+    const expiring=allDocs.filter(d=>{if(!d.validUntil)return false;const days=Math.ceil((new Date(d.validUntil+'T23:59:59')-new Date())/86400000);return days>=0&&days<=30});
+    const unpaid=invoices.filter(x=>x.status!=='Réglée'&&x.status!=='Rejetée');
+    const rejected=invoices.filter(x=>x.status==='Rejetée');
+    const totalDue=unpaid.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0);
+    const section=document.createElement('div');
+    section.id='dashboard-cross-module';
+    section.innerHTML='<div class="cards" style="margin-top:14px">'+
+      '<div class="metric '+(expired.length?'alert':'good')+'"><strong>'+expired.length+'</strong><span>Pièces expirées</span><small>Solsouple et sous-traitants</small></div>'+
+      '<div class="metric '+(expiring.length||missingDate.length?'warn':'good')+'"><strong>'+(expiring.length+missingDate.length)+'</strong><span>Pièces à surveiller</span><small>Validité proche ou non renseignée</small></div>'+
+      '<div class="metric '+(unpaid.length?'warn':'good')+'"><strong>'+unpaid.length+'</strong><span>Factures non réglées</span><small>Montant TTC saisi : '+totalDue.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</small></div>'+
+      '<div class="metric '+(rejected.length?'alert':'good')+'"><strong>'+rejected.length+'</strong><span>Factures rejetées</span><small>À traiter dans Chorus Pro</small></div></div>'+
+      '<div class="card" style="margin-top:14px"><h3>Alertes documentaires</h3><p class="muted">Contrôle des pièces enregistrées dans le navigateur courant. Une date manquante doit être vérifiée avant mobilisation.</p><div class="table"><table><thead><tr><th>Entreprise</th><th>Pièce</th><th>Validité</th><th>Statut</th></tr></thead><tbody>'+
+      (allDocs.length?allDocs.map(d=>{const s=documentStatus(d.validUntil);return '<tr><td>'+invoiceEsc(d.owner)+'</td><td>'+invoiceEsc(d.type)+' — '+invoiceEsc(d.name)+'</td><td>'+invoiceEsc(d.validUntil||'À renseigner')+'</td><td><span class="badge '+(s[1]==='rose'?'rose':s[1]==='amber'?'amber':'green')+'">'+invoiceEsc(s[0])+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Aucune pièce entreprise ou sous-traitant enregistrée.</td></tr>')+
+      '</tbody></table></div></div>'+
+      '<div class="card" style="margin-top:14px"><h3>Situation de facturation</h3><p class="muted">Synthèse issue du registre de factures : '+invoices.length+' facture(s) enregistrée(s), dont '+unpaid.length+' non réglée(s) et '+rejected.length+' rejetée(s). Le montant est calculé uniquement à partir des montants saisis.</p>'+
+      '<div class="table"><table><thead><tr><th>Facture</th><th>Période / situation</th><th>Montant TTC saisi</th><th>Date de dépôt</th><th>Statut</th><th>Date règlement</th></tr></thead><tbody>'+
+      (invoices.length?invoices.map(x=>'<tr><td>'+invoiceEsc(x.number||'À numéroter')+'</td><td>'+invoiceEsc(x.period||'—')+'</td><td>'+((Number(x.ht)||0)+(Number(x.vat)||0)).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</td><td>'+invoiceEsc(x.depositDate||'—')+'</td><td>'+invoiceEsc(x.status)+'</td><td>'+invoiceEsc(x.paidDate||'—')+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Aucune facture enregistrée.</td></tr>')+
+      '</tbody></table></div><div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\'company\')">Gérer les pièces entreprise</button></div></div>';
+    home.append(section);
+  };
+  improveDashboard();
+})();
+</script>
