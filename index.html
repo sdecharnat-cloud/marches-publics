@@ -940,6 +940,104 @@ prepareIndividualAnalysis=function(){
   refresh();
 })();
 
+
+/* JURY_SHARED_SYNC_V1 — authentification et synchronisation des données de démonstration */
+(function(){
+  const JURY_SYNC_KEYS=[
+    'marche-leon-v1',
+    'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
+    'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
+    'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch'
+  ];
+  const SESSION_KEY='jury-demo-auth-session';
+  let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
+  const originalSetItem=Storage.prototype.setItem;
+  const css=document.createElement('style');
+  css.textContent='#jury-auth-shade{position:fixed;inset:0;background:#102b42dd;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px}#jury-auth-card{background:#fff;border-radius:14px;padding:24px;width:min(440px,100%);box-shadow:0 20px 70px #0005}#jury-auth-card h2{margin:0 0 8px}#jury-auth-card label{display:block;margin:12px 0 5px;font-weight:650}#jury-auth-card input{width:100%;padding:11px;border:1px solid #cbd6df;border-radius:8px;font:inherit}#jury-auth-card button{margin-top:14px;width:100%}#jury-auth-message{margin-top:10px;color:#963d3a;white-space:pre-wrap}#jury-sync-status{position:fixed;right:12px;bottom:12px;z-index:9999;background:#fff;border:1px solid #d7e2ea;border-radius:8px;padding:7px 10px;font:12px system-ui;color:#36566d;box-shadow:0 2px 8px #0001}';
+  document.head.appendChild(css);
+  const shade=document.createElement('div');shade.id='jury-auth-shade';
+  shade.innerHTML='<div id="jury-auth-card"><h2>Accès espace jury</h2><p class="muted">Connectez-vous avec les identifiants de démonstration communiqués au jury. Les données de travail sont partagées entre les sessions authentifiées.</p><form id="jury-auth-form"><label>Adresse e-mail</label><input id="jury-auth-email" type="email" autocomplete="username" required><label>Mot de passe</label><input id="jury-auth-password" type="password" autocomplete="current-password" required><button class="btn primary" type="submit">Se connecter</button></form><div id="jury-auth-message"></div></div>';
+  document.body.appendChild(shade);
+  const status=document.createElement('div');status.id='jury-sync-status';status.textContent='Espace jury : connexion requise';document.body.appendChild(status);
+  function message(t){document.getElementById('jury-auth-message').textContent=t}
+  function setStatus(t){status.textContent='Espace jury : '+t}
+  function headers(extra){return Object.assign({'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+jurySession.access_token},extra||{})}
+  async function authRequest(path,body){
+    const res=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.msg||data.message||data.error_description||'Authentification refusée ('+res.status+').');
+    return data;
+  }
+  function snapshot(){
+    const out={};
+    JURY_SYNC_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)out[k]=v});
+    return out;
+  }
+  function applySnapshot(payload){
+    pauseSync=true;
+    try{
+      JURY_SYNC_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(payload||{},k))originalSetItem.call(localStorage,k,payload[k])});
+      if(typeof restore==='function')restore();
+      if(typeof renderCompanyDocuments==='function')renderCompanyDocuments();
+      if(typeof renderSubcontractorProfile==='function')renderSubcontractorProfile();
+      if(typeof renderDepositProofs==='function')renderDepositProofs();
+      if(typeof renderMarketBase==='function')renderMarketBase();
+      if(typeof improveDashboard==='function')improveDashboard();
+    }finally{pauseSync=false}
+  }
+  async function readShared(){
+    const url=SUPABASE_URL+'/rest/v1/jury_shared_state?id=eq.jury-demo&select=payload,updated_at';
+    const res=await fetch(url,{headers:headers()});
+    if(!res.ok)throw new Error('Lecture des données partagées impossible ('+res.status+'). Vérifier la table et les règles SQL.');
+    return res.json();
+  }
+  async function writeShared(){
+    if(!jurySession||syncing)return;
+    syncing=true;setStatus('synchronisation…');
+    try{
+      const payload=snapshot();
+      const res=await fetch(SUPABASE_URL+'/rest/v1/jury_shared_state?on_conflict=id',{
+        method:'POST',headers:headers({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}),
+        body:JSON.stringify({id:'jury-demo',payload,updated_at:new Date().toISOString(),updated_by:jurySession.user.id})
+      });
+      if(!res.ok){const detail=await res.text();throw new Error('Enregistrement partagé refusé ('+res.status+') '+detail)}
+      setStatus('synchronisé');
+    }catch(e){setStatus('erreur de synchronisation');console.error(e);alert('La sauvegarde partagée a échoué : '+e.message)}
+    finally{syncing=false}
+  }
+  function scheduleSync(){
+    if(!jurySession||pauseSync)return;
+    clearTimeout(syncTimer);syncTimer=setTimeout(writeShared,900);
+  }
+  Storage.prototype.setItem=function(key,value){
+    originalSetItem.call(this,key,value);
+    if(JURY_SYNC_KEYS.includes(String(key)))scheduleSync();
+  };
+  async function connect(email,password){
+    const data=await authRequest('token?grant_type=password',{email,password});
+    jurySession=data;originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Date.now()+Number(data.expires_in||3600)*1000,user:data.user}));
+    const rows=await readShared();
+    if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);setStatus('données partagées chargées')}
+    else{await writeShared()}
+    shade.remove();
+  }
+  document.getElementById('jury-auth-form').addEventListener('submit',async e=>{
+    e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;button.textContent='Connexion…';message('');
+    try{await connect(document.getElementById('jury-auth-email').value.trim(),document.getElementById('jury-auth-password').value)}
+    catch(err){message(err.message);button.disabled=false;button.textContent='Se connecter'}
+  });
+  // Une session déjà ouverte est réutilisée uniquement si son jeton n'est pas expiré.
+  try{
+    const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+    if(saved&&saved.access_token&&saved.expires_at>Date.now()+60000){
+      jurySession=saved;
+      readShared().then(rows=>{if(rows.length&&rows[0].payload)applySnapshot(rows[0].payload);shade.remove();setStatus('session restaurée')})
+        .catch(err=>{jurySession=null;message(err.message+' Veuillez vous reconnecter.')});
+    }
+  }catch(e){}
+})();
+
 </script></body></html>
 
 
