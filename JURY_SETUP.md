@@ -6,9 +6,9 @@ Ne pas créer de nouveau projet ni de nouveau bucket.
 ## 1. SQL déjà exécuté
 
 Le script canonique est `supabase/jury-shared-space.sql`.
-Il crée `public.jury_shared_state`, active RLS, autorise les utilisateurs authentifiés à synchroniser l'état partagé et configure l'accès privé au bucket existant `solsouple`.
+Il crée `public.jury_shared_state`, active RLS et restreint la lecture/écriture des données ainsi que l'accès au bucket `solsouple` au compte jury dédié dont l'UID est indiqué dans le script. Le bucket existant est conservé et forcé en privé.
 
-Le script a été exécuté dans le projet Supabase de démonstration le 7 décembre 2026. Ne pas exécuter un autre script de création concurrent.
+**Action requise après la mise à jour des politiques :** réexécuter le script canonique dans SQL Editor pour remplacer les anciennes règles qui autorisaient tous les utilisateurs authentifiés. Cette opération ne supprime ni la table ni les fichiers.
 
 ## 2. Vérifier le bucket existant
 
