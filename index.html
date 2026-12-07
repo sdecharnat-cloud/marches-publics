@@ -302,20 +302,35 @@ async function storageRequest(path,options={}){
 }
 function readableSize(size){if(size<1024*1024)return Math.max(1,Math.round(size/1024))+' Ko';return (size/(1024*1024)).toFixed(1)+' Mo'}
 function currentDceFiles(){return dceRemoteFiles}
+async function listDceFolder(prefix,depth=0){
+  if(depth>5)return [];
+  const data=await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix,limit:100,offset:0,sortBy:{column:'name',order:'asc'}})});
+  const found=[];
+  for(const entry of (data||[])){
+    if(!entry.name)continue;
+    const path=prefix+entry.name;
+    // Supabase retourne aussi les dossiers dans la liste : ils n'ont pas d'identifiant de fichier.
+    if(entry.id && entry.metadata){
+      found.push({name:entry.name,path,size:Number(entry.metadata.size||entry.metadata.contentLength||0),type:entry.metadata.mimetype||'Document'});
+    }else{
+      found.push(...await listDceFolder(path+'/',depth+1));
+    }
+  }
+  return found;
+}
 async function refreshDceFiles(){
   const prefix='01_Marches/'+marketStorageFolder()+'/';
-  const data=await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix,limit:100,offset:0,sortBy:{column:'name',order:'asc'}})});
-  dceRemoteFiles=(data||[]).filter(f=>f.name&&!f.id?.endsWith('/')).map(f=>({name:f.name,path:prefix+f.name,size:Number(f.metadata?.size||f.metadata?.contentLength||0),type:f.metadata?.mimetype||'Document'}));
+  dceRemoteFiles=await listDceFolder(prefix);
   renderDceFiles();
   return dceRemoteFiles;
 }
 function renderDceFiles(){
   const body=$('analysisDceFileRows');if(!body)return;const files=currentDceFiles();
-  body.innerHTML=files.length?files.map((f,i)=>'<tr><td><b>'+escAttr(f.name)+'</b></td><td>'+escAttr(f.type||'Document')+'</td><td>'+readableSize(f.size||0)+'</td><td><button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button></td></tr>').join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
+  body.innerHTML=files.length?files.map((f,i)=>'<tr><td><b>'+escAttr(f.path.split("/").slice(-2,-1)[0]+'/'+f.name)+'</b></td><td>'+escAttr(f.type||'Document')+'</td><td>'+readableSize(f.size||0)+'</td><td><button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button></td></tr>').join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
 }
 async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
-  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/';
+  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/';
   try{
     for(const file of files){
       const name=safeStorageName(file.name);const path=prefix+name;
@@ -329,8 +344,13 @@ async function addDceFiles(){
 }
 async function downloadDceFile(i){
   const item=currentDceFiles()[i];if(!item)return;
-  try{const response=await fetch(SUPABASE_URL+'/storage/v1/object/authenticated/'+SUPABASE_BUCKET+'/'+item.path,{headers:storageHeaders()});if(!response.ok)throw new Error('Téléchargement refusé ('+response.status+').');const blob=await response.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
-  catch(e){alert('Téléchargement impossible depuis Supabase.\\n'+e.message)}
+  try{
+    const encodedPath=item.path.split('/').map(encodeURIComponent).join('/');
+    const response=await fetch(SUPABASE_URL+'/storage/v1/object/authenticated/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'GET',headers:storageHeaders()});
+    if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error('HTTP '+response.status+(detail?' — '+detail:''))}
+    const blob=await response.blob();
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=item.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }catch(e){alert('Téléchargement impossible depuis Supabase.\\n'+e.message)}
 }
 async function removeDceFile(i){
   const item=currentDceFiles()[i];if(!item||!confirm('Supprimer définitivement cette pièce de Supabase ?'))return;
