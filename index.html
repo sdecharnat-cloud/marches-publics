@@ -289,7 +289,8 @@ function safeStorageName(name){
 }
 function marketStorageFolder(){
   const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
-  return safeStorageName(market.key||'marche-sans-reference');
+  if(market.key==='case-leon-moussinac')return '2027_02_LeHavre_21AT-MUTCV-0744-P';
+  return safeStorageName(market.reference||market.key||'marche-sans-reference');
 }
 function storageHeaders(extra={}){
   return Object.assign({apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+SUPABASE_PUBLISHABLE_KEY},extra);
