@@ -681,4 +681,40 @@ renderIndividualAnalysis=function(){
 document.addEventListener('DOMContentLoaded',()=>setTimeout(ensureDceExportAndBuyerMailUi,300));
 
 
+
+/* FIX-SAPOSE-COMPLEMENT-ONLY-20261207
+   Règle métier impérative : Solsouple seule candidate/titulaire; SAPOSE uniquement sous-traitant complémentaire.
+*/
+const LEON_DCE_REVIEW={
+summary:"Marché de réfection du sol souple de l’aire de jeux Léon Moussinac (périmètre 6-12 ans), Ville du Havre. Le CCTP décrit un revêtement souple coulé en place sur support béton, avec plusieurs épaisseurs (20, 30, 70, 100 et 120 mm) et une couche de finition EPDM. Le BPU comprend aussi des prestations périphériques : démolition/évacuation, bordures, terrassement/compactage, enrobés, contrôles de l’aire de jeux et plantations. Le CCTP indique que les jeux existants doivent être préservés et que la dalle béton est conservée (à vérifier dans les clauses et plans applicables). Les plans/pièces graphiques sont nécessaires pour confirmer les surfaces, implantations, couleurs et épaisseurs par zone. La qualification de l’offre doit distinguer le cœur de métier de Solsouple des prestations complémentaires à couvrir.",
+issues:"ÉLEVÉ — Contrat valant acte d’engagement/CCAP, article 4, page 3 : la durée globale est indiquée à 160 jours calendaires, tandis que le délai proposé est de 50 jours, détaillé en 15 jours de préparation + 45 jours de travaux (soit 60 jours). Incohérence arithmétique à faire clarifier avant engagement.\\nÉLEVÉ — Pièces graphiques/plans : le CCTP renvoie aux documents graphiques pour déterminer les couleurs et les implantations/épaisseurs ; vérifier que les plans correspondants sont bien présents dans le DCE téléchargé. Sans eux, quantités et chiffrage ne peuvent être fiabilisés.\\nMOYEN — BPU, feuille Données : le périmètre comprend des prestations hors cœur de métier apparent de Solsouple (bordures, enrobés, terrassement/compactage et plantations). Vérifier leur importance, les compétences, moyens et assurances nécessaires.\\nMOYEN — BPU, feuille Signature : document portant la mention « Le Havre, le 04/12/2020 ». Date à faire confirmer comme version contractuelle applicable à la consultation ; cette seule date ne prouve pas que le document est obsolète.\\nVIGILANCE — Contrat, article 9-1 : retenue de garantie de 5 % mentionnée. En mesurer l’effet sur le besoin de trésorerie et vérifier les modalités de remplacement/libération prévues au contrat.",
+questions:"1. Pouvez-vous confirmer le délai d’exécution contractuel applicable ? L’article 4 du contrat indique 50 jours, mais son détail (15 jours de préparation + 45 jours de travaux) totalise 60 jours.\\n2. Pouvez-vous transmettre ou confirmer la liste et la version des pièces graphiques/plans permettant de déterminer les surfaces, implantations, couleurs et épaisseurs des revêtements par zone ?\\n3. Pouvez-vous confirmer que le BPU portant la date du 04/12/2020 est bien la version applicable à la présente consultation ?\\n4. Pour les prestations de bordures, enrobés, terrassement/compactage et plantations, pouvez-vous préciser les quantités, exigences techniques et éventuelles contraintes de coordination ?\\n5. Pour les contrôles de l’aire de jeux, pouvez-vous préciser les essais, normes, organisme compétent et justificatifs attendus ?"
+};
+const buildPromptBeforeSaposeRule=buildIndividualPrompt;
+buildIndividualPrompt=function(){
+  buildPromptBeforeSaposeRule();
+  const box=$('individualPrompt');if(!box)return;
+  const rule='\n\nRÈGLE MÉTIER IMPÉRATIVE — SOLSOUPLE / SAPOSE : Solsouple est l’unique candidat et reste le titulaire/pilote de la candidature. SAPOSE ne répond jamais seule, ne dépose jamais une candidature en son nom et ne remplace jamais Solsouple. SAPOSE peut uniquement intervenir en complément de Solsouple comme sous-traitant pour des prestations identifiées, après vérification de ses compétences, références, assurances, disponibilité et acceptation/agrément requis. Ne jamais proposer la cotraitance ni présenter SAPOSE comme candidat autonome. Si le besoin dépasse les capacités cumulées vérifiées de Solsouple et de SAPOSE, signaler un risque bloquant et ne pas recommander un GO.';
+  if(!box.innerText.includes('RÈGLE MÉTIER IMPÉRATIVE — SOLSOUPLE / SAPOSE'))box.innerText+=rule;
+};
+const prepareAnalysisBeforeSaposeRule=prepareIndividualAnalysis;
+prepareIndividualAnalysis=function(){
+  const market=marketBase().find(m=>m.key===$('analysis-market')?.value);
+  if(market&&market.key==='case-leon-moussinac'){
+    if(!$('analysis-summary').value)$('analysis-summary').value=LEON_DCE_REVIEW.summary;
+    if(!$('analysis-issues').value)$('analysis-issues').value=LEON_DCE_REVIEW.issues;
+    if(!$('analysis-questions').value)$('analysis-questions').value=LEON_DCE_REVIEW.questions;
+  }
+  prepareAnalysisBeforeSaposeRule();
+  const all=marketAnalyses(),key=$('analysis-market')?.value;
+  if(key){all[key]=all[key]||{};all[key].summary=$('analysis-summary').value;all[key].issues=$('analysis-issues').value;all[key].questions=$('analysis-questions').value;all[key].saposeRule='SAPOSE uniquement en sous-traitance complémentaire de Solsouple; jamais candidate seule';saveMarketAnalyses(all);}
+  buildIndividualPrompt();
+};
+const exportWordBeforeSaposeRule=exportIndividualWord;
+exportIndividualWord=function(){
+  const original=buildIndividualPrompt;
+  try{buildIndividualPrompt();exportWordBeforeSaposeRule();}
+  finally{buildIndividualPrompt=original;}
+};
+
 </script></body></html>
