@@ -752,4 +752,19 @@ prepareIndividualAnalysis=function(){
  buildIndividualPrompt();
 };
 
+
+/* FIX-DCE-PREFILL-BOOTSTRAP-20261207
+   Le panneau est construit avant les correctifs déclarés en fin de script.
+   Réappliquer explicitement le préremplissage une fois toutes les fonctions définies.
+*/
+(function bootDcePrefill(){
+  const select=$('analysis-market');
+  if(select){
+    const markets=marketBase();
+    if(!select.value && markets.some(m=>m.key==='case-leon-moussinac'))select.value='case-leon-moussinac';
+    prefillLeonDceFields();
+    buildIndividualPrompt();
+  }
+})();
+
 </script></body></html>
