@@ -13,12 +13,19 @@ create table if not exists public.jury_shared_state (
 alter table public.jury_shared_state enable row level security;
 grant select, insert, update on public.jury_shared_state to authenticated;
 
-drop policy if exists "jury_demo_read_authenticated" on public.jury_shared_state;
-drop policy if exists "jury_demo_insert_authenticated" on public.jury_shared_state;
-drop policy if exists "jury_demo_update_authenticated" on public.jury_shared_state;
-drop policy if exists "jury_demo_read_account" on public.jury_shared_state;
-drop policy if exists "jury_demo_insert_account" on public.jury_shared_state;
-drop policy if exists "jury_demo_update_account" on public.jury_shared_state;
+-- Supprimer toutes les anciennes politiques de cette table.
+-- Important : une ancienne règle permissive resterait sinon applicable en parallèle.
+do $$
+declare p record;
+begin
+  for p in
+    select policyname
+    from pg_policies
+    where schemaname = 'public' and tablename = 'jury_shared_state'
+  loop
+    execute format('drop policy %I on public.jury_shared_state', p.policyname);
+  end loop;
+end $$;
 
 create policy "jury_demo_read_account"
   on public.jury_shared_state
@@ -41,12 +48,25 @@ update storage.buckets
 set public = false
 where id = 'solsouple';
 
-drop policy if exists "jury_demo_storage_read" on storage.objects;
-drop policy if exists "jury_demo_storage_insert" on storage.objects;
-drop policy if exists "jury_demo_storage_update" on storage.objects;
-drop policy if exists "jury_demo_storage_read_account" on storage.objects;
-drop policy if exists "jury_demo_storage_insert_account" on storage.objects;
-drop policy if exists "jury_demo_storage_update_account" on storage.objects;
+-- Supprimer les anciennes politiques concernant le bucket solsouple
+-- et les anciennes politiques de démonstration jury, sans toucher aux autres buckets.
+do $$
+declare p record;
+begin
+  for p in
+    select policyname
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and (
+        policyname ilike 'jury_demo_%'
+        or coalesce(qual, '') ilike '%solsouple%'
+        or coalesce(with_check, '') ilike '%solsouple%'
+      )
+  loop
+    execute format('drop policy %I on storage.objects', p.policyname);
+  end loop;
+end $$;
 
 create policy "jury_demo_storage_read_account"
   on storage.objects
