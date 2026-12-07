@@ -1044,7 +1044,8 @@ prepareIndividualAnalysis=function(){
   }
   function scheduleSync(){
     if(!jurySession||pauseSync)return;
-    clearTimeout(syncTimer);syncTimer=setTimeout(writeShared,900);
+    clearTimeout(syncTimer);
+    syncTimer=setTimeout(()=>{syncTimer=null;writeShared()},900);
   }
   Storage.prototype.setItem=function(key,value){
     originalSetItem.call(this,key,value);
@@ -1085,7 +1086,8 @@ prepareIndividualAnalysis=function(){
   });
   let lastRemoteUpdatedAt=null;
   async function pollShared(){
-    if(!jurySession||syncing)return;
+    // Ne jamais remplacer une saisie locale en attente de sa sauvegarde différée.
+    if(!jurySession||syncing||syncTimer)return;
     try{
       const rows=await readShared();
       if(!rows.length)return;
