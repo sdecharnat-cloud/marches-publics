@@ -594,7 +594,7 @@ improveDashboard=function(){const markets=marketBase().filter(m=>!String(m.statu
 function parseMarketDeadline(value){const match=String(value||'').match(/(\d{2})\/(\d{2})\/(\d{4}).*?(\d{1,2})\s*h/i);return match?new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),Number(match[4])):null}
 function dateForPlan(deadline,daysBefore){if(!deadline)return null;const date=new Date(deadline);date.setDate(date.getDate()-daysBefore);return date}
 function planDateLabel(date){return date?date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'À fixer'}
-function renderPlanning(){const select=$('planning-market');if(!select)return;const market=marketBase().find(m=>m.key===select.value)||{};const analysis=marketAnalyses()[market.key]||{};const deadline=parseMarketDeadline(market.deadline);const dceFiles=(dceFilesMetadata()[market.key]||[]).length;const proof=(depositProofMetadata()[market.key]||[]).length;const subdocs=Object.values(subDocsMetadata()).flat().filter(d=>!d.validUntil).length;const tasks=[{date:new Date(),title:'Importer et contrôler le DCE',detail:dceFiles?'Pièces importées : '+dceFiles+'. Compléter la lecture de chaque document.':'Importer le RC, CCTP, CCAP, acte d’engagement, BPU/DQE et plans.',owner:'Marchés + technique',done:dceFiles>0},{date:new Date(),title:'Rédiger la synthèse et relever les incohérences',detail:analysis.summary?'Synthèse déjà renseignée. Vérifier qu’elle reflète toutes les pièces.':'Compléter le besoin, les contraintes, les critères et les clauses du marché.',owner:'Marchés',done:!!analysis.summary},{date:dateForPlan(deadline,14),title:'Envoyer les questions à l’acheteur',detail:analysis.questions?'Questions préparées : à envoyer avant la date limite fixée par le RC.':'Préparer les questions sur les incohérences, plans, délais et chiffrage.',owner:'Marchés',done:!!analysis.questions},{date:dateForPlan(deadline,10),title:'Valider la stratégie de candidature',detail:'Confirmer DUME ou formulaires, et décider si SAPOSE intervient. Pièces sous-traitant sans date : '+subdocs+'.',owner:'Direction + marchés',done:false},{date:dateForPlan(deadline,7),title:'Réunir et vérifier les pièces de candidature',detail:'Contrôler les attestations, dates de validité, références, assurance, RIB et habilitation.',owner:'Administratif',done:false},{date:dateForPlan(deadline,5),title:'Finaliser le chiffrage et le mémoire technique',detail:'Vérifier BPU/DQE, unités, prix, méthode, sécurité, déchets et preuves techniques.',owner:'Études + technique',done:false},{date:dateForPlan(deadline,2),title:'Effectuer le contrôle final du pli',detail:'Contrôler toutes les pièces demandées, signatures, noms de fichiers et compatibilité de dépôt.',owner:'Équipe réponse',done:false},{date:dateForPlan(deadline,1),title:'Déposer la réponse et archiver la preuve',detail:proof?'Preuve de dépôt déjà enregistrée.':'Dépôt dématérialisé puis enregistrement de l’accusé de réception dans « Contrôle et dépôt ».',owner:'Mandataire',done:proof>0}];tasks.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.date||new Date(8640000000000000))-(b.date||new Date(8640000000000000)));$('planning-market-title').textContent=market.object||'Marché à sélectionner';$('planning-market-details').textContent=(market.reference||'Référence à préciser')+' · acheteur : '+(market.buyer||'à préciser')+' · date limite : '+(market.deadline||'à préciser');$('planningRows').innerHTML=tasks.map((task,i)=>'<div class="task"><span class="badge '+(task.done?'green':i===0?'rose':'amber')+'">'+(task.done?'Fait':planDateLabel(task.date))+'</span><div><b>'+escAttr(task.title)+'</b><br><span class="muted">'+escAttr(task.detail)+'</span></div><span>'+escAttr(task.owner)+'</span><span class="badge '+(task.done?'green':i===0?'rose':'gray')+'">'+(task.done?'Fait':i===0?'Priorité':'À faire')+'</span></div>').join('')}
+function renderPlanning(){const select=$('planning-market');if(!select)return;const market=marketBase().find(m=>m.key===select.value)||{};const analysis=marketAnalyses()[market.key]||{};const deadline=parseMarketDeadline(market.deadline);const dceFiles=(dceFilesMetadata()[market.key]||[]).length;const proof=(depositProofMetadata()[market.key]||[]).length;const subdocs=Object.values(subDocsMetadata()).flat().filter(d=>!d.validUntil).length;const tasks=[{date:new Date(),title:'Importer et contrôler le DCE',detail:dceFiles?'Pièces importées : '+dceFiles+'. Compléter la lecture de chaque document.':'Importer le RC, CCTP, CCAP, acte d’engagement, BPU/DQE et plans.',owner:'Marchés + technique',done:dceFiles>0},{date:new Date(),title:'Rédiger la synthèse et relever les incohérences',detail:analysis.summary?'Synthèse déjà renseignée. Vérifier qu’elle reflète toutes les pièces.':'Compléter le besoin, les contraintes, les critères et les clauses du marché.',owner:'Marchés',done:!!analysis.summary},{date:dateForPlan(deadline,14),title:'Envoyer les questions à l’acheteur',detail:analysis.questions?'Questions préparées : à envoyer avant la date limite fixée par le RC.':'Préparer les questions sur les incohérences, plans, délais et chiffrage.',owner:'Marchés',done:!!analysis.questions},{date:dateForPlan(deadline,10),title:'Formaliser la décision de candidature après instruction',detail:'Si des questions ont été envoyées, attendre toutes les réponses de l’acheteur, vérifier leur complétude et les analyser avant toute décision. Si aucune question n’était nécessaire, consigner ce point. Confirmer ensuite le mode DUME / formulaires et le périmètre éventuel de SAPOSE. Pièces sous-traitant sans date : '+subdocs+'.',owner:'Direction + marchés',done:false},{date:dateForPlan(deadline,7),title:'Réunir et vérifier les pièces de candidature',detail:'Contrôler les attestations, dates de validité, références, assurance, RIB et habilitation.',owner:'Administratif',done:false},{date:dateForPlan(deadline,5),title:'Finaliser le chiffrage et le mémoire technique',detail:'Vérifier BPU/DQE, unités, prix, méthode, sécurité, déchets et preuves techniques.',owner:'Études + technique',done:false},{date:dateForPlan(deadline,2),title:'Effectuer le contrôle final du pli',detail:'Contrôler toutes les pièces demandées, signatures, noms de fichiers et compatibilité de dépôt.',owner:'Équipe réponse',done:false},{date:dateForPlan(deadline,1),title:'Déposer la réponse et archiver la preuve',detail:proof?'Preuve de dépôt déjà enregistrée.':'Dépôt dématérialisé puis enregistrement de l’accusé de réception dans « Contrôle et dépôt ».',owner:'Mandataire',done:proof>0}];tasks.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.date||new Date(8640000000000000))-(b.date||new Date(8640000000000000)));$('planning-market-title').textContent=market.object||'Marché à sélectionner';$('planning-market-details').textContent=(market.reference||'Référence à préciser')+' · acheteur : '+(market.buyer||'à préciser')+' · date limite : '+(market.deadline||'à préciser');$('planningRows').innerHTML=tasks.map((task,i)=>'<div class="task"><span class="badge '+(task.done?'green':i===0?'rose':'amber')+'">'+(task.done?'Fait':planDateLabel(task.date))+'</span><div><b>'+escAttr(task.title)+'</b><br><span class="muted">'+escAttr(task.detail)+'</span></div><span>'+escAttr(task.owner)+'</span><span class="badge '+(task.done?'green':i===0?'rose':'gray')+'">'+(task.done?'Fait':i===0?'Priorité':'À faire')+'</span></div>').join('')}
 function buildPlanningPage(){const page=$('planning');page.innerHTML='<h2>Rétroplanning du marché</h2><p class="lead">Les actions sont classées avec l’action non réalisée la plus urgente en premier.</p><div class="card"><div class="grid"><div><label>Marché concerné</label><select id="planning-market" onchange="renderPlanning()"></select></div><div><h3 id="planning-market-title" style="margin-top:29px"></h3><p class="muted" id="planning-market-details"></p></div></div><div id="planningRows" style="margin-top:12px"></div></div><div class="actions workflow-back"><button class="btn" type="button" onclick="go(\'dce\')">← Retour au dossier</button><button class="btn primary" type="button" onclick="go(\'controle\')">Étape suivante →</button></div>';const select=$('planning-market');select.innerHTML=marketBase().map(m=>'<option value="'+m.key+'">'+escAttr(m.reference+' — '+m.object)+'</option>').join('');const active=$('analysis-market')?.value;if(active)select.value=active;renderPlanning()}
 buildPlanningPage();
 function trackedMarkets(){try{return JSON.parse(localStorage.getItem('solsouple-tracked-markets')||'{}')}catch(e){return{}}}
@@ -990,7 +990,7 @@ prepareIndividualAnalysis=function(){
     'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
     'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
-    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-planning-states'
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-planning-states','solsouple-coordination'
   ];
   const SESSION_KEY='jury-demo-auth-session';
   let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
@@ -1034,7 +1034,7 @@ prepareIndividualAnalysis=function(){
   }
   function mergeLocalFileMetadata(localSnapshot,remotePayload){
     const merged={...(remotePayload||{})};
-    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files'];
+    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-coordination'];
     for(const key of keys){
       if(!localSnapshot||localSnapshot[key]===undefined)continue;
       try{
@@ -1060,6 +1060,7 @@ prepareIndividualAnalysis=function(){
       if(typeof renderSubmissionPage==='function')renderSubmissionPage();
       if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
       if(typeof renderPlanning==='function')renderPlanning();
+      if(typeof renderCoordination==='function')renderCoordination();
       if(typeof improveDashboard==='function')improveDashboard();
     }finally{pauseSync=false}
   }
@@ -1711,7 +1712,7 @@ renderPlanning=function(){
     {id:'dce',date:new Date(),title:'Importer et contrôler le DCE',detail:dceFiles?'Pièces importées : '+dceFiles+'. Contrôler leur contenu et leur lisibilité.':'Importer le RC, CCTP, CCAP, acte d’engagement, BPU/DQE et plans.',owner:'Marchés + technique'},
     {id:'analysis',date:new Date(),title:'Rédiger la synthèse et relever les incohérences',detail:analysis.summary?'Synthèse enregistrée. Vérifier sa cohérence avec toutes les pièces.':'Compléter le besoin, les contraintes, les critères et les clauses du marché.',owner:'Marchés'},
     {id:'questions',date:dateForPlan(deadline,14),title:'Envoyer les questions à l’acheteur',detail:analysis.questions?'Questions préparées : renseigner la case une fois l’envoi réellement effectué.':'Préparer les questions sur les incohérences, plans, délais et chiffrage.',owner:'Marchés'},
-    {id:'strategy',date:dateForPlan(deadline,10),title:'Valider la stratégie de candidature',detail:'Confirmer DUME ou formulaires, et décider si SAPOSE intervient. Pièces sous-traitant sans date : '+subdocs+'.',owner:'Direction + marchés'},
+    {id:'strategy',date:dateForPlan(deadline,10),title:'Formaliser la décision de candidature après instruction',detail:'Si des questions ont été envoyées, attendre toutes les réponses de l’acheteur, vérifier leur complétude et les analyser avant toute décision. Si aucune question n’était nécessaire, consigner ce point. Confirmer ensuite le mode DUME / formulaires et le périmètre éventuel de SAPOSE. Pièces sous-traitant sans date : '+subdocs+'.',owner:'Direction + marchés'},
     {id:'documents',date:dateForPlan(deadline,7),title:'Réunir et vérifier les pièces de candidature',detail:'Contrôler les attestations, dates de validité, références, assurance, RIB et habilitation.',owner:'Administratif'},
     {id:'pricing',date:dateForPlan(deadline,5),title:'Finaliser le chiffrage et le mémoire technique',detail:'Vérifier BPU/DQE, unités, prix, méthode, sécurité, déchets et preuves techniques.',owner:'Études + technique'},
     {id:'final-check',date:dateForPlan(deadline,2),title:'Effectuer le contrôle final du pli',detail:'Contrôler toutes les pièces demandées, signatures, noms de fichiers et compatibilité de dépôt.',owner:'Équipe réponse'},
@@ -1876,3 +1877,62 @@ function openSharedDrive(){
 }
 </script>
 
+
+
+<script>
+/* RS7139-COORDINATION-CR9-20261209
+   Matrice traçable des contributions, responsabilités, échéances et preuves.
+   Les données sont synchronisées via jury_shared_state.
+*/
+function coordinationItems(){
+  try{return JSON.parse(localStorage.getItem('solsouple-coordination')||'[]')}catch(e){return[]}
+}
+function saveCoordinationItems(items){
+  localStorage.setItem('solsouple-coordination',JSON.stringify(items));
+}
+function addCoordinationItem(){
+  const all=coordinationItems();
+  all.push({id:'coord-'+Date.now()+'-'+Math.random().toString(16).slice(2),action:'',intervenant:'',role:'',requestedDate:'',dueDate:'',receivedDate:'',checkedBy:'',status:'À attribuer',proof:'',comment:''});
+  saveCoordinationItems(all);renderCoordination();
+}
+function updateCoordinationItem(id,field,value){
+  const all=coordinationItems(),item=all.find(x=>x.id===id);if(!item)return;
+  item[field]=value;saveCoordinationItems(all);
+}
+function removeCoordinationItem(id){
+  if(!confirm('Supprimer cette ligne de coordination ?'))return;
+  saveCoordinationItems(coordinationItems().filter(x=>x.id!==id));renderCoordination();
+}
+function renderCoordination(){
+  const target=$('coordinationRows');if(!target)return;
+  const items=coordinationItems();
+  const statuses=['À attribuer','Demandée','En cours','Reçue','Contrôlée','À relancer'];
+  target.innerHTML=items.length?items.map(item=>{
+    const id=escAttr(item.id);
+    return '<tr>'+
+      '<td><input value="'+escAttr(item.action||'')+'" placeholder="Action / livrable" onchange="updateCoordinationItem(\''+id+'\',\'action\',this.value)"></td>'+
+      '<td><input value="'+escAttr(item.intervenant||'')+'" placeholder="Nom / entité" onchange="updateCoordinationItem(\''+id+'\',\'intervenant\',this.value)"></td>'+
+      '<td><input value="'+escAttr(item.role||'')+'" placeholder="Responsabilité" onchange="updateCoordinationItem(\''+id+'\',\'role\',this.value)"></td>'+
+      '<td><input type="date" value="'+escAttr(item.requestedDate||'')+'" onchange="updateCoordinationItem(\''+id+'\',\'requestedDate\',this.value)"></td>'+
+      '<td><input type="date" value="'+escAttr(item.dueDate||'')+'" onchange="updateCoordinationItem(\''+id+'\',\'dueDate\',this.value)"></td>'+
+      '<td><input type="date" value="'+escAttr(item.receivedDate||'')+'" onchange="updateCoordinationItem(\''+id+'\',\'receivedDate\',this.value)"></td>'+
+      '<td><input value="'+escAttr(item.checkedBy||'')+'" placeholder="Contrôleur" onchange="updateCoordinationItem(\''+id+'\',\'checkedBy\',this.value)"></td>'+
+      '<td><select onchange="updateCoordinationItem(\''+id+'\',\'status\',this.value)">'+statuses.map(s=>'<option '+(item.status===s?'selected':'')+'>'+s+'</option>').join('')+'</select></td>'+
+      '<td><input value="'+escAttr(item.proof||'')+'" placeholder="Fichier / emplacement" onchange="updateCoordinationItem(\''+id+'\',\'proof\',this.value)"></td>'+
+      '<td><input value="'+escAttr(item.comment||'')+'" placeholder="Commentaire / relance" onchange="updateCoordinationItem(\''+id+'\',\'comment\',this.value)"></td>'+
+      '<td><button class="btn" type="button" onclick="removeCoordinationItem(\''+id+'\')">Retirer</button></td>'+
+    '</tr>';
+  }).join(''):'<tr><td colspan="11" class="muted">Aucune contribution renseignée. Ajoutez les intervenants et livrables réellement mobilisés pour ce marché.</td></tr>';
+}
+function addCoordinationPanel(){
+  const page=$('planning');if(!page||$('coordination-panel'))return;
+  const panel=document.createElement('div');panel.id='coordination-panel';panel.className='card';panel.style.marginTop='14px';
+  panel.innerHTML='<h3>Coordination des contributions — Cr9</h3>'+
+    '<p class="muted">Tracez qui fait quoi, pour quand, qui a transmis, qui contrôle et où se trouve la preuve. Renseignez uniquement les contributions réellement prévues pour le marché.</p>'+
+    '<div class="actions"><button class="btn primary" type="button" onclick="addCoordinationItem()">+ Ajouter une contribution</button></div>'+
+    '<div class="table"><table><thead><tr><th>Action / livrable</th><th>Intervenant</th><th>Rôle / responsabilité</th><th>Date demande</th><th>Date attendue</th><th>Date reçue</th><th>Contrôlé par</th><th>Statut</th><th>Preuve / emplacement</th><th>Commentaire / relance</th><th></th></tr></thead><tbody id="coordinationRows"></tbody></table></div>';
+  const back=page.querySelector('.workflow-back');if(back)page.insertBefore(panel,back);else page.append(panel);
+  renderCoordination();
+}
+addCoordinationPanel();
+</script>
