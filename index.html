@@ -495,7 +495,7 @@ async function downloadDceFile(i){
 }
 async function removeDceFile(i){
   const item=currentDceFiles()[i];if(!item||!confirm('Supprimer définitivement cette pièce de Supabase ?'))return;
-  try{await storageRequest('/object/'+SUPABASE_BUCKET,{method:'DELETE',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:'',paths:[item.path]})});await refreshDceFiles();buildIndividualPrompt()}
+  try{await storageRequest('/object/'+SUPABASE_BUCKET,{method:'DELETE',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefixes:[item.path]})});await refreshDceFiles();buildIndividualPrompt()}
   catch(e){alert('Suppression impossible. Vérifiez les règles Storage.\\n'+e.message)}
 }
 function applyLeonDemoFallback(reason){
