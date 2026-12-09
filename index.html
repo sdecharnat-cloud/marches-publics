@@ -565,7 +565,7 @@ const originalBuildIndividualPrompt=buildIndividualPrompt;buildIndividualPrompt=
 function improveDashboard(){const markets=marketBase();const open=markets.filter(m=>!String(m.status||'').toLowerCase().includes('clôtur')).slice(0,5);$('home').innerHTML='<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Vos priorités de réponse, sans surcharge : choisissez un marché puis passez à l’action.</p></div><button class="btn primary" onclick="go(\'veille\')">Rechercher un marché</button></div><div class="cards"><div class="metric good"><strong>'+open.length+'</strong><span>Marchés ouverts à suivre</span><small>Base locale de Solsouple</small></div><div class="metric warn"><strong>'+companyDocumentMetadata().filter(d=>!d.validUntil).length+'</strong><span>Pièces à compléter</span><small>Dates de validité manquantes</small></div><div class="metric"><strong>'+Object.keys(marketAnalyses()).length+'</strong><span>Analyses en cours</span><small>Un DCE par marché</small></div><div class="metric alert"><strong>3</strong><span>Actions prioritaires</span><small>À réaliser avant chiffrage</small></div></div><div class="dashboard-focus"><div class="card"><h3>À faire maintenant</h3><div class="dashboard-action"><span class="step">1</span><div><b>Choisir le marché à traiter</b><br><span class="muted">Ouvrez la veille, qualifiez l’opportunité et prenez une décision Go ou No Go.</span></div></div><div class="dashboard-action"><span class="step">2</span><div><b>Importer et analyser le DCE</b><br><span class="muted">Ajoutez toutes les pièces, notez les incohérences et préparez les questions.</span></div></div><div class="dashboard-action"><span class="step">3</span><div><b>Contrôler les pièces de réponse</b><br><span class="muted">Vérifiez les validités, le DUME et les documents du sous-traitant si nécessaire.</span></div></div></div><div class="card"><h3>Raccourcis</h3><div class="actions"><button class="btn primary" onclick="go(\'dce\')">Analyser un DCE</button><button class="btn" onclick="go(\'company\')">Gérer les pièces</button><button class="btn" onclick="go(\'subcontractors\')">Sous-traitants</button></div><p class="report-note">Les analyses et les fichiers sont conservés séparément pour chaque marché sur cet appareil.</p></div></div><div class="card" style="margin-top:14px"><h3>Marchés à suivre</h3><p class="muted">Cliquez sur « Analyser » pour travailler le marché sélectionné sans perdre les données des autres dossiers.</p><div class="table"><table><thead><tr><th>Marché</th><th>Acheteur</th><th>Procédure</th><th>Échéance</th><th>État</th><th></th></tr></thead><tbody>'+open.map(m=>'<tr><td><b>'+escAttr(m.object)+'</b><br><span class="muted">'+escAttr(m.reference)+'</span></td><td>'+escAttr(m.buyer||'À préciser')+'</td><td>'+escAttr(m.type||'À qualifier')+'</td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><span class="badge blue">'+escAttr(m.status||'À qualifier')+'</span></td><td><button class="btn" onclick="openMarketAnalysis(\''+m.key+'\')">Analyser</button></td></tr>').join('')+'</tbody></table></div></div>'}
 function openMarketAnalysis(key){go('dce');const select=$('analysis-market');if(select){select.value=key;renderIndividualAnalysis()}}
 function addMarketFollowUpPage(){const nav=document.createElement('button');nav.textContent='Suivi des marchés';nav.dataset.p='followup';$('nav').insertBefore(nav,$('nav').querySelector('[data-p="dce"]'));nav.onclick=()=>go('followup');const page=document.createElement('section');page.id='followup';page.className='page';page.innerHTML='<h2>Suivi des marchés</h2><p class="lead">Une synthèse courte par marché : décision, état de l’analyse, points bloquants et prochaine action.</p><div id="followupRows"></div>';document.querySelector('main.wrap').insertBefore(page,document.querySelector('footer'));renderMarketFollowUp()}
-function renderMarketFollowUp(){const target=$('followupRows');if(!target)return;const analyses=marketAnalyses();const markets=marketBase().filter(m=>!String(m.status||'').toLowerCase().includes('clôtur'));target.innerHTML=markets.map(m=>{const a=analyses[m.key]||{};const files=(dceFilesMetadata()[m.key]||[]).length;const issueLines=(a.issues||'').trim()?a.issues.trim().split(/\n+/).length:0;const questionLines=(a.questions||'').trim()?a.questions.trim().split(/\n+/).length:0;return '<div class="card" style="margin-bottom:14px"><div class="hero" style="padding:0"><div><h3>'+escAttr(m.object)+'</h3><p class="muted">'+escAttr(m.reference)+' · '+escAttr(m.buyer||'Acheteur à préciser')+' · échéance : '+escAttr(m.deadline||'à préciser')+'</p></div><span class="badge blue">'+escAttr(m.status||'À qualifier')+'</span></div><div class="grid"><div><div class="details"><b>Décision / statut</b><span>'+escAttr(m.action||'À qualifier')+'</span></div><div class="details"><b>Analyse DCE</b><span>'+(a.updatedAt?'Mise à jour le '+new Date(a.updatedAt).toLocaleDateString('fr-FR'):'Non commencée')+'</span></div><div class="details"><b>Pièces importées</b><span>'+files+' fichier(s)</span></div></div><div><div class="details"><b>Points de vigilance</b><span>'+issueLines+' constat(s)</span></div><div class="details"><b>Questions acheteur</b><span>'+questionLines+' question(s)</span></div><div class="details"><b>Prochaine action</b><span>'+escAttr(m.notes||'Ouvrir le DCE et qualifier le marché.')+'</span></div></div></div><div class="actions"><button class="btn primary" type="button" onclick="openMarketAnalysis(\''+m.key+'\')">Ouvrir l’analyse</button></div></div>'}).join('')||'<div class="card"><p class="muted">Aucun marché à suivre pour le moment.</p></div>'}
+function renderMarketFollowUp(){const target=$('followupRows');if(!target)return;const analyses=marketAnalyses();const markets=marketBase().filter(m=>!String(m.status||'').toLowerCase().includes('clôtur'));target.innerHTML=markets.map(m=>{const a=analyses[m.key]||{};const files=(dceFilesMetadata()[m.key]||[]).length;const issueLines=(a.issues||'').trim()?a.issues.trim().split(/\n+/).length:0;const questionLines=(a.questions||'').trim()?a.questions.trim().split(/\n+/).length:0;return '<div class="card" data-market-key="'+m.key+'" style="margin-bottom:14px"><div class="hero" style="padding:0"><div><h3>'+escAttr(m.object)+'</h3><p class="muted">'+escAttr(m.reference)+' · '+escAttr(m.buyer||'Acheteur à préciser')+' · échéance : '+escAttr(m.deadline||'à préciser')+'</p></div><span class="badge blue">'+escAttr(m.status||'À qualifier')+'</span></div><div class="grid"><div><div class="details"><b>Décision / statut</b><span>'+escAttr(m.action||'À qualifier')+'</span></div><div class="details"><b>Analyse DCE</b><span>'+(a.updatedAt?'Mise à jour le '+new Date(a.updatedAt).toLocaleDateString('fr-FR'):'Non commencée')+'</span></div><div class="details"><b>Pièces importées</b><span>'+files+' fichier(s)</span></div></div><div><div class="details"><b>Points de vigilance</b><span>'+issueLines+' constat(s)</span></div><div class="details"><b>Questions acheteur</b><span>'+questionLines+' question(s)</span></div><div class="details"><b>Prochaine action</b><span>'+escAttr(m.notes||'Ouvrir le DCE et qualifier le marché.')+'</span></div></div></div><div class="actions"><button class="btn primary" type="button" onclick="openMarketAnalysis(\''+m.key+'\')">Ouvrir l’analyse</button></div></div>'}).join('')||'<div class="card"><p class="muted">Aucun marché à suivre pour le moment.</p></div>'}
 const previousSaveIndividualAnalysis=saveIndividualAnalysis;saveIndividualAnalysis=function(){previousSaveIndividualAnalysis();renderMarketFollowUp();improveDashboard()}
 const previousAddDceFiles=addDceFiles;addDceFiles=async function(){await previousAddDceFiles();renderMarketFollowUp();improveDashboard()}
 function improveDashboard(){const markets=marketBase().filter(m=>!String(m.status||'').toLowerCase().includes('clôtur'));const analyses=marketAnalyses();const analysed=markets.filter(m=>analyses[m.key]).length;const next=markets[0]||{};const missing=companyDocumentMetadata().filter(d=>!d.validUntil).length;$('home').innerHTML='<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Une vue de pilotage : ce qui doit être décidé aujourd’hui et les marchés à faire avancer.</p></div><button class="btn primary" onclick="go(\'followup\')">Ouvrir le suivi des marchés</button></div><div class="dashboard-focus"><div class="card"><h3>Prochaine action</h3><p style="font-size:17px;margin:6px 0"><b>'+escAttr(next.object||'Aucun marché en cours')+'</b></p><p class="muted">'+escAttr(next.notes||'Ajoutez un marché depuis la veille.')+'</p><div class="actions"><button class="btn primary" onclick="openMarketAnalysis(\''+(next.key||'')+'\')">Analyser ce marché</button><button class="btn" onclick="go(\'veille\')">Consulter la veille</button></div></div><div class="card"><h3>État du portefeuille</h3><div class="details"><b>Marchés suivis</b><span>'+markets.length+'</span></div><div class="details"><b>Analyses DCE lancées</b><span>'+analysed+'</span></div><div class="details"><b>Pièces entreprise à dater</b><span>'+missing+'</span></div><div class="details"><b>Sous-traitant</b><span>SAPOSE à mobiliser si nécessaire</span></div></div></div><div class="card" style="margin-top:14px"><h3>À traiter</h3><div class="table"><table><thead><tr><th>Marché</th><th>Échéance</th><th>État</th><th>Prochaine action</th><th></th></tr></thead><tbody>'+markets.slice(0,4).map(m=>'<tr><td><b>'+escAttr(m.object)+'</b><br><span class="muted">'+escAttr(m.buyer||'Acheteur à préciser')+'</span></td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><span class="badge blue">'+escAttr(m.status||'À qualifier')+'</span></td><td>'+escAttr(m.notes||'Ouvrir le DCE.')+'</td><td><button class="btn" onclick="openMarketAnalysis(\''+m.key+'\')">Traiter</button></td></tr>').join('')+'</tbody></table></div></div>'}
@@ -990,7 +990,7 @@ prepareIndividualAnalysis=function(){
     'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
     'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
-    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-planning-states'
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-planning-states'
   ];
   const SESSION_KEY='jury-demo-auth-session';
   let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
@@ -1034,7 +1034,7 @@ prepareIndividualAnalysis=function(){
   }
   function mergeLocalFileMetadata(localSnapshot,remotePayload){
     const merged={...(remotePayload||{})};
-    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files'];
+    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files'];
     for(const key of keys){
       if(!localSnapshot||localSnapshot[key]===undefined)continue;
       try{
@@ -1750,4 +1750,78 @@ launchDceAnalysis=async function(){
   }
 };
 
+</script>
+
+
+<script>
+/* FOLLOWUP-BUYER-MAIL-WORD-SHARED-20261209
+   Génération et archivage partagé du courrier de questions à l'acheteur.
+*/
+function followupMailFiles(){
+  try{return JSON.parse(localStorage.getItem('solsouple-followup-mail-files')||'{}')}catch(e){return{}}
+}
+function saveFollowupMailFiles(data){
+  localStorage.setItem('solsouple-followup-mail-files',JSON.stringify(data));
+}
+async function createFollowupMailWord(key){
+  const market=marketBase().find(m=>m.key===key)||{};
+  const analysis=marketAnalyses()[key]||{};
+  const questions=String(analysis.questions||'').replace(/\\n/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!questions.length){alert('Aucune question enregistrée pour ce marché. Complétez d’abord la rubrique « Questions à poser à l’acheteur ».');return}
+  const subject='Demande de précisions – '+(market.reference||market.object||'Consultation');
+  const body=[
+    'À : '+(analysis.buyerEmail||'Destinataire à relever dans le RC ou le profil acheteur'),
+    'Objet : '+subject,
+    '',
+    'Madame, Monsieur,',
+    '',
+    'Dans le cadre de l’étude de votre consultation '+(market.reference||'')+' relative à '+(market.object||'')+', nous souhaiterions obtenir les précisions suivantes :',
+    '',
+    ...questions.map((q,i)=>(i+1)+'. '+q),
+    '',
+    'Nous vous remercions par avance pour votre retour.',
+    '',
+    'Cordialement,',
+    'Solsouple'
+  ].join('\n');
+  const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:38px;line-height:1.5}h1{font-size:20pt;color:#163c60}p{font-size:11pt}</style></head><body><h1>Courrier de questions à l’acheteur</h1><p><b>Marché :</b> '+wordEscape(market.reference||'')+' — '+wordEscape(market.object||'')+'<br><b>Acheteur :</b> '+wordEscape(market.buyer||'')+'</p><p>'+wordEscape(body)+'</p><p class="muted">Projet à relire et à valider avant envoi. Les questions sont issues des informations enregistrées dans le dossier.</p></body></html>';
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  const date=new Date().toISOString().slice(0,10);
+  const name='Questions_acheteur_'+safeStorageName(market.reference||key)+'_'+date+'.doc';
+  const id='followup-mail-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+  const storagePath='01_Marches/'+marketStorageFolderForKey(key)+'/02_Suivi/'+id+'_'+safeStorageName(name);
+  try{
+    await uploadSharedFile(blob,storagePath);
+    const all=followupMailFiles();all[key]=all[key]||[];
+    all[key].push({id,name,storagePath,createdAt:new Date().toISOString(),subject});
+    saveFollowupMailFiles(all);
+    renderMarketFollowUp();
+    alert('Courrier Word généré et enregistré dans le stockage partagé du marché.');
+  }catch(e){alert('Impossible d’enregistrer le courrier dans Supabase : '+e.message)}
+}
+async function downloadFollowupMailWord(key,index){
+  const item=(followupMailFiles()[key]||[])[index];if(!item)return;
+  try{await downloadSharedFile(item.storagePath,item.name)}catch(e){alert('Téléchargement du courrier impossible : '+e.message)}
+}
+async function removeFollowupMailWord(key,index){
+  const all=followupMailFiles(),item=(all[key]||[])[index];if(!item)return;
+  if(!confirm('Retirer ce courrier du suivi partagé ?'))return;
+  try{
+    if(item.storagePath)await deleteSubmissionSharedFile(item.storagePath);
+    all[key].splice(index,1);saveFollowupMailFiles(all);renderMarketFollowUp();
+  }catch(e){alert('Suppression du courrier impossible : '+e.message)}
+}
+const renderMarketFollowUpBeforeMailWord=renderMarketFollowUp;
+renderMarketFollowUp=function(){
+  renderMarketFollowUpBeforeMailWord();
+  const target=$('followupRows');if(!target)return;
+  target.querySelectorAll('.card[data-market-key]').forEach(card=>{
+    const key=card.dataset.marketKey,files=followupMailFiles()[key]||[];
+    const panel=document.createElement('div');panel.className='card';panel.style.marginTop='12px';
+    const items=files.length?files.map((item,index)=>'<div class="details"><b>'+escAttr(item.name)+'</b><span><button class="btn" type="button" onclick="downloadFollowupMailWord(\\''+key+'\\','+index+')">Télécharger</button> <button class="btn" type="button" onclick="removeFollowupMailWord(\\''+key+'\\','+index+')">Retirer</button></span></div>').join(''):'<p class="muted">Aucun courrier Word joint au suivi pour ce marché.</p>';
+    panel.innerHTML='<h4>Courrier de questions à l’acheteur</h4><p class="muted">Générez le courrier à partir des questions enregistrées et archivez-le dans le stockage partagé du marché.</p><div class="actions"><button class="btn primary" type="button" onclick="createFollowupMailWord(\\''+key+'\\')">Générer et joindre le courrier Word</button></div>'+items;
+    card.appendChild(panel);
+  });
+};
+renderMarketFollowUp();
 </script>
