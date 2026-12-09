@@ -365,13 +365,25 @@ async function uploadSharedFile(file,path){
   return path;
 }
 async function downloadSharedFile(path,name){
-  if(window.__ensureJurySession)await window.__ensureJurySession();
-  const encodedPath=path.split('/').map(encodeURIComponent).join('/');
-  const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
-  if(!signed||!signed.signedURL)throw new Error('Lien temporaire de lecture indisponible.');
-  const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
-  const response=await fetch(url);if(!response.ok)throw new Error('Téléchargement refusé ('+response.status+').');
-  const blob=await response.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name||path.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  const filename=name||path.split('/').pop()||'document';
+  try{
+    if(window.__ensureJurySession)await window.__ensureJurySession();
+    const encodedPath=path.split('/').map(encodeURIComponent).join('/');
+    const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
+    if(!signed||!signed.signedURL)throw new Error('Supabase n’a pas fourni de lien temporaire de lecture.');
+    const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('Téléchargement refusé (HTTP '+response.status+').');
+    const blob=await response.blob();
+    if(!blob.size)throw new Error('Le fichier téléchargé est vide.');
+    const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=objectUrl;a.download=filename;a.style.display='none';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),5000);
+  }catch(e){
+    console.error('Téléchargement Drive Supabase :',e);
+    alert('Téléchargement impossible depuis le Drive Supabase.\\n'+(e.message||e));
+  }
 }
 async function storageRequest(path,options={}){
   if(window.__ensureJurySession)await window.__ensureJurySession();
