@@ -18,7 +18,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 - La décision « Décision de candidater – préparation du pli » est bloquée tant que le statut précédent n'est pas « Décision Solsouple à formaliser » ou « Aucune question à adresser – analyse finalisée », puis demande une confirmation explicite.
 - Le compteur du tableau de bord est libellé « Marchés en instruction » et le suivi est présenté comme administratif, sans présumer d'une candidature.
 - Le prompt DCE utilise la clé du marché sélectionné ; une référence de variable non définie a été corrigée.
-- Le bouton « Lancer l'analyse » prépare désormais le prompt visible et n'appelle pas d'API IA payante.
+- Le prompt DCE reste visible et copiable. Le bouton « Lancer l’analyse » utilise deux modes distincts : sans texte extrait ou sans code d’accès, il peut afficher l’analyse préétablie de Léon Moussinac sans appel IA ; si un code est saisi et que la fonction Supabase `analyze-dce` est déployée et configurée, il envoie les extraits à cette fonction, qui nécessite une clé OpenAI côté serveur et peut entraîner une consommation facturée. Ne pas présenter ce second mode comme gratuit ou actif tant que son déploiement et son coût n’ont pas été confirmés.
 - Le courrier de questions à l'acheteur et l'analyse DCE peuvent être exportés au format Word compatible.
 - La matrice de coordination Cr9 a été ajoutée au rétroplanning : intervenant, rôle, dates, contrôle, statut, preuve et commentaire. Elle est incluse dans la synchronisation partagée.
 - Une fiche AAPC Cr3 structurée permet de saisir les caractéristiques de l'avis, la pièce source, la rubrique, la page et la validation humaine.
