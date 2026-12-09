@@ -27,7 +27,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 - La qualification des avis Cr2 invite désormais à documenter le motif de sélection ou d'écartement.
 - Le rétroplanning précise les dépendances et marges, notamment l'attente de toutes les réponses de l'acheteur avant la formalisation d'une décision positive.
 - Les politiques Storage du compte jury ont été alignées sur le périmètre convenu :
-  - `01_Marches/LEON_MOUSSINAC/` uniquement. Le socle `00_Socle_Entreprise/` est exclu du périmètre jury.
+  - `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Le jury consulte et télécharge les pièces permanentes Solsouple / SAPOSE et les documents du marché.
 - La documentation indique explicitement que le SQL doit être réexécuté dans Supabase. Il n'est pas considéré comme appliqué tant que cette opération n'a pas été faite.
 
 ## Matrice RS7139 — état de couverture
@@ -39,7 +39,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 | Cr3 — Analyse AAPC | Fiche AAPC structurée avec objet, acheteur, référence, procédure, lots, lieu, CPV, échéance, montant, plateforme, source et contrôle humain. | Renseigner la fiche à partir de l'avis réel, citer la rubrique/page et effectuer le contrôle humain. |
 | Cr4 — Analyse DCE | Import, extraction, prompt visible, synthèse, anomalies, questions, export Word et courrier acheteur. | Tester PDF, DOCX et XLSX ; vérifier les sources et pages citées ; relire humainement les constats et le rapport exporté. |
 | Cr5 — Pièces de candidature | Matrice de pièces, sélection par marché, pièces disponibles et fichiers rattachés. | Vérifier chaque exigence au regard du RC réel et distinguer obligatoire, conditionnel et non demandé. |
-| Cr6 — Dossier dématérialisé | Dossier de marché partagé dans Supabase, explorateur en lecture seule et pièces finales / preuves accessibles. Le socle entreprise `00_Socle_Entreprise` reste hors accès jury. | Exécuter le SQL, joindre les copies nécessaires au dossier du marché, puis tester lecture/téléchargement et synchronisation depuis deux postes. |
+| Cr6 — Dossier dématérialisé | Dossier de marché partagé dans Supabase, explorateur en lecture seule et pièces finales / preuves accessibles. Le socle entreprise `00_Socle_Entreprise` est accessible en consultation et téléchargement au jury. | Exécuter le SQL, vérifier le transfert du socle entreprise et SAPOSE, puis tester la consultation/téléchargement des deux répertoires et la synchronisation depuis deux postes. |
 | Cr7 — Formalisme de candidature | Choix DUME ou DC1/DC2 et checklist rattachée au marché. | Justifier le choix au regard du RC et contrôler que seules les pièces requises sont sélectionnées. |
 | Cr8 — Forme de candidature | Le module distingue candidat seul, sous-traitance et groupement ; le cas indique Solsouple candidat unique et SAPOSE sous-traitant potentiel. | Confirmer le choix dans le RC et compléter le périmètre, les capacités et les pièces de SAPOSE si mobilisée. |
 | Cr9 — Coordination | Matrice ajoutée au rétroplanning avec intervenant, responsabilité, demande, échéance, réception, contrôle et preuve. | Renseigner les contributions réellement prévues pour le cas et vérifier la synchronisation entre deux postes. |
@@ -50,7 +50,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 
 ## Sécurité et espace jury Supabase
 
-Le bucket existant `solsouple` doit rester privé. L'accès du compte jury est restreint au seul préfixe `01_Marches/LEON_MOUSSINAC/`. Le socle permanent `00_Socle_Entreprise/` et les documents de référence entreprise/SAPOSE sont exclus. L'explorateur intégré permet la navigation et le téléchargement dans le dossier du marché ; il ne propose pas de suppression ni de modification de fichiers.
+Le bucket existant `solsouple` doit rester privé. L'accès du compte jury est restreint à deux préfixes : `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Le premier contient les pièces permanentes de Solsouple et SAPOSE ; le second contient le dossier de marché. L'explorateur intégré permet la navigation et le téléchargement ; il ne propose pas de suppression ni de modification de fichiers.
 
 ### Actions impératives avant validation
 
