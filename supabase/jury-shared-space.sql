@@ -71,18 +71,18 @@ end $$;
 create policy "jury_demo_storage_read_account"
   on storage.objects
   for select to authenticated
-  using (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+  using (bucket_id = 'solsouple' and (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/') and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
 
 create policy "jury_demo_storage_insert_account"
   on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+  with check (bucket_id = 'solsouple' and (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/') and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
 
 create policy "jury_demo_storage_update_account"
   on storage.objects
   for update to authenticated
-  using (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid)
-  with check (bucket_id = 'solsouple' and left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/' and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
+  using (bucket_id = 'solsouple' and (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/') and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid)
+  with check (bucket_id = 'solsouple' and (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/') and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid);
 
 -- Garde-fous restrictifs : même si une ancienne politique permissive générale
 -- existe sur storage.objects, le compte jury reste limité à son dossier.
@@ -94,7 +94,7 @@ create policy "jury_demo_storage_guard_read"
   using (
     bucket_id <> 'solsouple'
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
-    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+    or (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/')
   );
 
 create policy "jury_demo_storage_guard_insert"
@@ -104,7 +104,7 @@ create policy "jury_demo_storage_guard_insert"
   with check (
     bucket_id <> 'solsouple'
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
-    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+    or (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/')
   );
 
 create policy "jury_demo_storage_guard_update"
@@ -114,12 +114,12 @@ create policy "jury_demo_storage_guard_update"
   using (
     bucket_id <> 'solsouple'
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
-    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+    or (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/')
   )
   with check (
     bucket_id <> 'solsouple'
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
-    or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/'
+    or (left(name, length('01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/')) = '01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/' or left(name, length('02_Entreprise/Solsouple/')) = '02_Entreprise/Solsouple/' or left(name, length('03_Sous-traitants/')) = '03_Sous-traitants/')
   );
 
 -- Le compte jury n'a pas besoin de supprimer des objets du bucket partagé.
