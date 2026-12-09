@@ -1438,6 +1438,7 @@ function renderDashboardInvoiceSummary(){
   const total=invoices.length;
   const available=invoices.filter(x=>x.status==='Mise à disposition').length;
   const rejected=invoices.filter(x=>x.status==='Rejetée').length;
+  const paid=invoices.filter(x=>x.status==='Mise en paiement').length;
   const amount=invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0);
   card.innerHTML='<h3>Suivi Chorus Pro</h3><div class="details"><b>Factures enregistrées</b><span>'+total+'</span></div>'+
     '<div class="details"><b>Mises à disposition</b><span>'+available+'</span></div>'+
