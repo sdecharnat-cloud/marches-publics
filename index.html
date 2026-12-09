@@ -1217,7 +1217,9 @@ prepareIndividualAnalysis=function(){
 /* FIX-RS7139-DCE-PROMPT-20261207 */
 buildIndividualPrompt=function(){
   const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
-  const files=currentDceFiles().filter(f=>f&&f.name&&!String(f.name).includes('.emptyFolderPlaceholder'));
+  const storedDceFiles=dceFilesMetadata();
+  const sourceFiles=Object.prototype.hasOwnProperty.call(storedDceFiles,key)?storedDceFiles[key]:currentDceFiles();
+  const files=(sourceFiles||[]).filter(f=>f&&f.name&&!String(f.name).includes('.emptyFolderPlaceholder'));
   const imported=files.map(f=>f.name).join('\n- ')||'Aucune pièce listée';
   const extracted=Object.entries(dceExtractedText||{}).filter(([name,value])=>!String(name).includes('.emptyFolderPlaceholder')&&String(value||'').trim()).map(([name,value])=>'\n\n===== DOCUMENT : '+name+' =====\n'+value).join('');
   const company='Entreprise candidate : Solsouple. Activités déclarées : '+($('co-activities')?.value||'non renseignées')+'. Documents entreprise disponibles : '+(typeof companyDocumentsSummary==='function'?companyDocumentsSummary():'non renseignés');
@@ -1265,8 +1267,9 @@ company,
 
 /* FIX-RS7139-REPORT-SECTIONS-20261207 */
 const exportIndividualWordRS7139Base=exportIndividualWord;
-exportIndividualWord=function(){
+exportIndividualWord=async function(){
   if(typeof restoreDceExtractedForCurrentMarket==='function')restoreDceExtractedForCurrentMarket();
+  try{await refreshDceFiles()}catch(error){console.warn('Actualisation des pièces avant export impossible :',error)}
   const key=$('analysis-market')?.value||'';
   const market=marketBase().find(m=>m.key===key)||{};
   const saved=marketAnalyses()[key]||{};
