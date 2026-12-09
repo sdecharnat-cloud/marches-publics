@@ -992,6 +992,35 @@ prepareIndividualAnalysis=function(){
     JURY_SYNC_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)out[k]=v});
     return out;
   }
+  function mergeMetadataValue(localValue,remoteValue){
+    if(localValue===undefined)return remoteValue;
+    if(remoteValue===undefined)return localValue;
+    if(Array.isArray(localValue)&&Array.isArray(remoteValue)){
+      const merged=new Map();
+      for(const item of localValue){const key=item&&item.id!==undefined?'id:'+item.id:'json:'+JSON.stringify(item);merged.set(key,item)}
+      for(const item of remoteValue){const key=item&&item.id!==undefined?'id:'+item.id:'json:'+JSON.stringify(item);merged.set(key,{...(merged.get(key)||{}),...(item||{})})}
+      return [...merged.values()];
+    }
+    if(localValue&&remoteValue&&typeof localValue==='object'&&typeof remoteValue==='object'){
+      const out={...localValue};
+      for(const key of Object.keys(remoteValue))out[key]=mergeMetadataValue(localValue[key],remoteValue[key]);
+      return out;
+    }
+    return remoteValue;
+  }
+  function mergeLocalFileMetadata(localSnapshot,remotePayload){
+    const merged={...(remotePayload||{})};
+    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted'];
+    for(const key of keys){
+      if(!localSnapshot||localSnapshot[key]===undefined)continue;
+      try{
+        const localValue=JSON.parse(localSnapshot[key]);
+        const remoteValue=merged[key]===undefined?undefined:JSON.parse(merged[key]);
+        merged[key]=JSON.stringify(mergeMetadataValue(localValue,remoteValue));
+      }catch(e){if(merged[key]===undefined)merged[key]=localSnapshot[key]}
+    }
+    return merged;
+  }
   function applySnapshot(payload){
     pauseSync=true;
     try{
@@ -1114,9 +1143,12 @@ prepareIndividualAnalysis=function(){
   async function connect(email,password){
     const data=await authRequest('token?grant_type=password',{email,password});
     jurySession=Object.assign({},data,{expires_at:Date.now()+Number(data.expires_in||3600)*1000});window.__juryAccessToken=data.access_token;originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify({access_token:jurySession.access_token,refresh_token:jurySession.refresh_token,expires_at:jurySession.expires_at,user:jurySession.user}));
+    const localBeforeMerge=snapshot();
     const rows=await readShared();
-    if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null;setStatus('données partagées chargées')}
-    else{await writeShared()}
+    if(rows.length&&rows[0].payload){
+      const mergedPayload=mergeLocalFileMetadata(localBeforeMerge,rows[0].payload);
+      applySnapshot(mergedPayload);lastRemoteUpdatedAt=rows[0].updated_at||null;setStatus('données partagées chargées');
+    }else{await writeShared()}
     await migrateLocalFilesToSharedStorage();
     shade.remove();startPolling();
   }
@@ -1146,7 +1178,8 @@ prepareIndividualAnalysis=function(){
     const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
     if(saved&&saved.access_token&&saved.expires_at>Date.now()+60000){
       jurySession=saved;window.__juryAccessToken=saved.access_token;
-      readShared().then(rows=>{if(rows.length&&rows[0].payload){applySnapshot(rows[0].payload);lastRemoteUpdatedAt=rows[0].updated_at||null}migrateLocalFilesToSharedStorage().then(()=>writeShared());shade.remove();setStatus('session restaurée');startPolling()})
+      const localBeforeMerge=snapshot();
+      readShared().then(rows=>{if(rows.length&&rows[0].payload){const mergedPayload=mergeLocalFileMetadata(localBeforeMerge,rows[0].payload);applySnapshot(mergedPayload);lastRemoteUpdatedAt=rows[0].updated_at||null}migrateLocalFilesToSharedStorage().then(()=>writeShared());shade.remove();setStatus('session restaurée');startPolling()})
         .catch(err=>{jurySession=null;message(err.message+' Veuillez vous reconnecter.')});
     }
   }catch(e){}
