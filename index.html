@@ -1109,21 +1109,21 @@ prepareIndividualAnalysis=function(){
   };
   async function migrateLocalFilesToSharedStorage(){
     // Les anciens fichiers IndexedDB présents sur cet appareil sont copiés vers le bucket existant.
-    let migrated=0;
+    let migrated=0,migrationErrors=[];
     try{
       const docs=typeof companyDocumentMetadata==='function'?companyDocumentMetadata():[];
       if(docs.length){const db=await documentDb();for(const item of docs){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='02_Entreprise/Solsouple/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}saveCompanyDocumentMetadata(docs)}
-    }catch(e){console.warn('Migration des pièces Solsouple :',e)}
+    }catch(e){migrationErrors.push('Entreprise : '+e.message);console.warn('Migration des pièces Solsouple :',e)}
     try{
       const all=typeof subDocsMetadata==='function'?subDocsMetadata():{};const db=await subDocsDb();
       for(const [profileId,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='03_Sous-traitants/'+safeStorageName(profileId)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
       if(Object.keys(all).length){saveSubDocsMetadata(all)}
-    }catch(e){console.warn('Migration des pièces sous-traitants :',e)}
+    }catch(e){migrationErrors.push('Sous-traitants : '+e.message);console.warn('Migration des pièces sous-traitants :',e)}
     try{
       const all=typeof depositProofMetadata==='function'?depositProofMetadata():{};const db=await depositProofDb();
       for(const [marketKey,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='01_Marches/'+marketStorageFolderForKey(marketKey)+'/04_Depots/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
       if(Object.keys(all).length){saveDepositProofMetadata(all)}
-    }catch(e){console.warn('Migration des preuves de dépôt :',e)}
+    }catch(e){migrationErrors.push('Preuves de dépôt : '+e.message);console.warn('Migration des preuves de dépôt :',e)}
     /* Migration des fichiers finaux de candidature et des pièces rattachées à la checklist. */
     try{
       const all=typeof submissionFiles==='function'?submissionFiles():{};
@@ -1142,7 +1142,7 @@ prepareIndividualAnalysis=function(){
         }
       }
       if(Object.keys(all).length)saveSubmissionFiles(all);
-    }catch(e){console.warn('Migration des fichiers finaux de candidature :',e)}
+    }catch(e){migrationErrors.push('Fichiers finaux : '+e.message);console.warn('Migration des fichiers finaux de candidature :',e)}
     try{
       const all=typeof pieceAttachmentMetadata==='function'?pieceAttachmentMetadata():{};
       const db=await submissionDb();
@@ -1160,9 +1160,12 @@ prepareIndividualAnalysis=function(){
         }
       }
       if(Object.keys(all).length)savePieceAttachmentMetadata(all);
-    }catch(e){console.warn('Migration des pièces de checklist :',e)}
-    if(migrated){setStatus(migrated+' ancien(s) fichier(s) transféré(s)');await writeShared()}
-    else{await writeShared()}
+    }catch(e){migrationErrors.push('Checklist : '+e.message);console.warn('Migration des pièces de checklist :',e)}
+    await writeShared();
+    if(migrated||migrationErrors.length){
+      const message=(migrated?migrated+' ancien(s) fichier(s) transféré(s)':'Aucun ancien fichier transféré')+(migrationErrors.length?' ; migration incomplète : '+migrationErrors.slice(0,2).join(' | '):' ; stockage partagé à jour');
+      setStatus(message);
+    }
   }
   async function connect(email,password){
     const data=await authRequest('token?grant_type=password',{email,password});
