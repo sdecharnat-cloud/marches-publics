@@ -26,8 +26,8 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 - Le module sous-traitants explicite la différence entre candidat seul, sous-traitance et groupement, ainsi que le choix prévu pour Léon Moussinac.
 - La qualification des avis Cr2 invite désormais à documenter le motif de sélection ou d'écartement.
 - Le rétroplanning précise les dépendances et marges, notamment l'attente de toutes les réponses de l'acheteur avant la formalisation d'une décision positive.
-- Les politiques Storage du compte jury ont été alignées sur les chemins réellement utilisés :
-  - `01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/`
+- Les politiques Storage du compte jury ont été alignées sur le périmètre convenu :
+  - `01_Marches/LEON_MOUSSINAC/`
   - `02_Entreprise/Solsouple/`
   - `03_Sous-traitants/`
 - La documentation indique explicitement que le SQL doit être réexécuté dans Supabase. Il n'est pas considéré comme appliqué tant que cette opération n'a pas été faite.
@@ -52,7 +52,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 
 ## Sécurité et espace jury Supabase
 
-Le bucket existant `solsouple` doit rester privé. L'accès du compte jury est restreint aux trois préfixes listés plus haut. L'explorateur intégré permet la navigation et le téléchargement ; il ne propose pas de suppression ni de modification de fichiers.
+Le bucket existant `solsouple` doit rester privé. L'accès du compte jury est restreint au seul préfixe `01_Marches/LEON_MOUSSINAC/`. Le socle permanent `00_Socle_Entreprise/` et les documents de référence entreprise/SAPOSE sont exclus. L'explorateur intégré permet la navigation et le téléchargement dans le dossier du marché ; il ne propose pas de suppression ni de modification de fichiers.
 
 ### Actions impératives avant validation
 
