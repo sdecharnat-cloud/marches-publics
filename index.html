@@ -57,7 +57,7 @@
 <div class="check"><input type="checkbox" id="invCheckTrace"><div><b>Suivi des statuts organisé</b><small>Accusé de dépôt, traitement, rejet éventuel et règlement.</small></div></div>
 </div></div>
 <div class="card" style="margin-top:14px"><h3>Registre des factures</h3><p class="muted">Ajouter une ligne par facture ou situation. Les statuts et dates sont saisis à partir des informations réellement reçues sur Chorus Pro.</p>
-<div class="table"><table><thead><tr><th>N° facture</th><th>Période / situation</th><th>Montant HT</th><th>TVA</th><th>Date dépôt</th><th>Statut</th><th>Date règlement</th><th>Référence / motif</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
+<div class="table"><table><thead><tr><th>N° facture</th><th>Période / situation</th><th>Montant HT</th><th>TVA</th><th>Date dépôt</th><th>Statut</th><th>Date du règlement effectif (confirmée)</th><th>Référence / motif</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
 <div class="actions"><button class="btn" onclick="addInvoice()">Ajouter une facture</button><button class="btn primary" onclick="saveInvoices()">Enregistrer le suivi</button></div>
 </div>
 <div class="card" style="margin-top:14px"><h3>Historique des événements</h3><div class="grid"><div><label>Facture concernée</label><input id="invEventInvoice" placeholder="N° de facture"></div><div><label>Date de l'événement</label><input id="invEventDate" type="date"></div><div><label>Événement</label><select id="invEventType"><option>Dépôt effectué</option><option>Mise à disposition</option><option>Prise en charge</option><option>En cours de traitement</option><option>Rejet</option><option>Mise en paiement</option><option>Règlement reçu</option></select></div><div><label>Référence / commentaire</label><input id="invEventNote" placeholder="Accusé, motif du rejet, référence…"></div></div><div class="actions"><button class="btn" onclick="addInvoiceEvent()">Ajouter à l'historique</button></div><div id="invoiceEventList" class="muted"></div></div>
@@ -1313,7 +1313,7 @@ exportIndividualWord=function(){
       (allDocs.length?allDocs.map(d=>{const s=documentStatus(d.validUntil);return '<tr><td>'+invoiceEsc(d.owner)+'</td><td>'+invoiceEsc(d.type)+' — '+invoiceEsc(d.name)+'</td><td>'+invoiceEsc(d.validUntil||'À renseigner')+'</td><td><span class="badge '+(s[1]==='rose'?'rose':s[1]==='amber'?'amber':'green')+'">'+invoiceEsc(s[0])+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Aucune pièce entreprise ou sous-traitant enregistrée.</td></tr>')+
       '</tbody></table></div></div>'+
       '<div class="card" style="margin-top:14px"><h3>Situation de facturation</h3><p class="muted">Synthèse issue du registre de factures : '+invoices.length+' facture(s) enregistrée(s), dont '+unpaid.length+' non réglée(s) et '+rejected.length+' rejetée(s). Le montant est calculé uniquement à partir des montants saisis.</p>'+
-      '<div class="table"><table><thead><tr><th>Facture</th><th>Période / situation</th><th>Montant TTC saisi</th><th>Date de dépôt</th><th>Statut</th><th>Date règlement</th></tr></thead><tbody>'+
+      '<div class="table"><table><thead><tr><th>Facture</th><th>Période / situation</th><th>Montant TTC saisi</th><th>Date de dépôt</th><th>Statut</th><th>Date du règlement effectif (confirmée)</th></tr></thead><tbody>'+
       (invoices.length?invoices.map(x=>'<tr><td>'+invoiceEsc(x.number||'À numéroter')+'</td><td>'+invoiceEsc(x.period||'—')+'</td><td>'+((Number(x.ht)||0)+(Number(x.vat)||0)).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</td><td>'+invoiceEsc(x.depositDate||'—')+'</td><td>'+invoiceEsc(x.status)+'</td><td>'+invoiceEsc(x.paidDate||'—')+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Aucune facture enregistrée.</td></tr>')+
       '</tbody></table></div><div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\'company\')">Gérer les pièces entreprise</button></div></div>';
     home.append(section);
@@ -1454,8 +1454,9 @@ improveDashboard=function(){
 
 <script>
 /* FINAL-QA-CHORUS-PROOFS-DASHBOARD-20261209
-   Alignement strict sur la demande métier : seuls les statuts Acceptée/Rejetée sont proposés.
-   Les anciennes valeurs restent visibles comme historiques, sans être reproposées.
+   Statuts proposés : libellés de suivi Chorus Pro retenus pour l'application.
+   « À recycler » est exclu de la sélection à la demande de l'utilisatrice depuis le 23/09/2026 ;
+   les anciennes valeurs sont conservées en historique sans être reproposées.
 */
 const CHORUS_FINAL_STATUSES=['Brouillon','Déposée','Mise à disposition','Complétée','Suspendue','Rejetée','Service fait','Mandatée','Mise à disposition du comptable','Comptabilisée','Mise en paiement'];
 renderInvoices=function(){
