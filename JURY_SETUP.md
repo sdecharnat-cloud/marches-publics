@@ -8,7 +8,7 @@ Ne pas créer de nouveau projet ni de nouveau bucket.
 Le script canonique est `supabase/jury-shared-space.sql`.
 Il crée `public.jury_shared_state`, active RLS et restreint la lecture/écriture des données ainsi que l'accès au bucket `solsouple` au compte jury dédié dont l'UID est indiqué dans le script. Le bucket existant est conservé et forcé en privé. Les deux chemins Storage autorisés au compte jury sont `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Le jury peut consulter et télécharger les pièces du socle entreprise et du dossier de marché.
 
-**Action requise :** exécuter de nouveau la version actuelle du script dans Supabase > SQL Editor. Les règles précédentes ne correspondaient pas au chemin jury convenu. Le script limite désormais le compte jury aux deux dossiers `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Cette opération remplace les anciennes politiques et ne supprime ni la table ni les fichiers. Tant que ce SQL n'a pas été exécuté, l'accès Storage du jury n'est pas validé.
+**Action requise :** exécuter de nouveau la version actuelle du script dans Supabase > SQL Editor. Les règles précédentes ne correspondaient pas au chemin jury convenu. Le script limite désormais le compte jury aux deux dossiers `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Cette opération remplace les anciennes politiques de démonstration `jury_demo_*` et crée les règles dédiées au compte jury. Elle préserve les politiques Storage existantes des autres utilisateurs et ne supprime ni la table ni les fichiers. Tant que ce SQL n'a pas été exécuté, l'accès Storage du jury n'est pas validé.
 
 ## 2. Vérifier le bucket existant
 
