@@ -630,7 +630,7 @@ function renderSubmissionChecklist(){
     const stat=evidence?'Disponible':'À ajouter';
     const attached=attachment
       ?'<span class="badge green">Fichier joint : '+escAttr(attachment.name)+'</span><br><button class="btn" type="button" onclick="downloadPieceFile('+index+')">Télécharger</button>'
-      +'<button class="btn" type="button" onclick="removePieceFile('+index+')">Retirer</button>' :'<span class="muted">Aucun fichier final rattaché</span>';
+       :'<span class="muted">Aucun fichier final rattaché</span>';
     return '<tr>'+
       '<td><b>'+escAttr(piece[1])+'</b><br><span class="muted">'+escAttr(piece[2])+'</span></td>'+
       '<td>'+escAttr(piece[0])+'</td>'+
@@ -641,7 +641,7 @@ function renderSubmissionChecklist(){
       '</tr>';
   }).join('');
 }
-function renderSubmissionFiles(){const key=currentSubmissionKey(),items=(submissionFiles()[key]||[]);$('submissionFilesRows').innerHTML=items.length?items.map((item,index)=>'<tr><td><b>'+escAttr(item.name)+'</b></td><td>'+readableSize(item.size||0)+'</td><td><button class="btn" onclick="downloadSubmissionFile('+index+')">Télécharger</button><button class="btn" style="margin-left:5px" onclick="removeSubmissionFile('+index+')">Retirer</button></td></tr>').join(''):'<tr><td colspan="3" class="muted">Aucun fichier final enregistré pour ce marché.</td></tr>'}
+function renderSubmissionFiles(){const key=currentSubmissionKey(),items=(submissionFiles()[key]||[]);$('submissionFilesRows').innerHTML=items.length?items.map((item,index)=>'<tr><td><b>'+escAttr(item.name)+'</b></td><td>'+readableSize(item.size||0)+'</td><td><button class="btn" onclick="downloadSubmissionFile('+index+')">Télécharger</button></td></tr>').join(''):'<tr><td colspan="3" class="muted">Aucun fichier final enregistré pour ce marché.</td></tr>'}
 function renderSubmissionPage(){const key=currentSubmissionKey();if(!key)return;const state=submissionState(key);$('submission-mode').value=state.mode||'DUME si autorisé par le RC';$('submission-dce-req').value=state.dceReq||'';renderSubmissionChecklist();renderSubmissionFiles();const deposit=$('deposit-market');if(deposit)deposit.value=key;renderDepositProofs()}
 async function addSubmissionFiles(){const key=currentSubmissionKey(),files=[...$('submission-files').files];if(!files.length){alert('Sélectionnez au moins un fichier final.');return}try{const db=await submissionDb(),tx=db.transaction('files','readwrite'),store=tx.objectStore('files'),all=submissionFiles();all[key]=all[key]||[];files.forEach(file=>{const id='submission-'+Date.now()+'-'+Math.random().toString(16).slice(2);store.put({id,blob:file,name:file.name});all[key].push({id,name:file.name,size:file.size})});await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});saveSubmissionFiles(all);$('submission-files').value='';renderSubmissionFiles()}catch(e){alert('Impossible d’enregistrer les fichiers localement.')}}
 async function downloadSubmissionFile(index){const item=(submissionFiles()[currentSubmissionKey()]||[])[index];if(!item)return;try{const db=await submissionDb(),req=db.transaction('files','readonly').objectStore('files').get(item.id);req.onsuccess=()=>{if(!req.result){alert('Le fichier local n’est plus disponible.');return}const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}catch(e){alert('Lecture du fichier impossible.')}}
@@ -2011,4 +2011,14 @@ renderChecks=function(){
  }).join('');
 };
 renderChecks();
+</script>
+\n
+<script>
+/* Le compte jury peut ajouter et consulter les pièces du marché, mais ne peut pas les supprimer. */
+const juryDeleteBlocked=()=>alert('La suppression des fichiers partagés est désactivée pour le compte jury. Contactez l’administrateur du stockage si un fichier doit être retiré.');
+removeDceFile=async function(){juryDeleteBlocked()};
+removeDepositProof=async function(){juryDeleteBlocked()};
+removeSubmissionFile=async function(){juryDeleteBlocked()};
+removePieceFile=async function(){juryDeleteBlocked()};
+removeFollowupMailWord=async function(){juryDeleteBlocked()};
 </script>
