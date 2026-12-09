@@ -1034,7 +1034,7 @@ prepareIndividualAnalysis=function(){
   }
   function mergeLocalFileMetadata(localSnapshot,remotePayload){
     const merged={...(remotePayload||{})};
-    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-coordination','solsouple-compliance-details','solsouple-compliance-details'];
+    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-coordination','solsouple-compliance-details'];
     for(const key of keys){
       if(!localSnapshot||localSnapshot[key]===undefined)continue;
       try{
@@ -1886,10 +1886,10 @@ function openSharedDrive(){
    Les données sont synchronisées via jury_shared_state.
 */
 function coordinationItems(){
-  try{return JSON.parse(localStorage.getItem('solsouple-coordination','solsouple-compliance-details')||'[]')}catch(e){return[]}
+  try{return JSON.parse(localStorage.getItem('solsouple-coordination')||'[]')}catch(e){return[]}
 }
 function saveCoordinationItems(items){
-  localStorage.setItem('solsouple-coordination','solsouple-compliance-details',JSON.stringify(items));
+  localStorage.setItem('solsouple-coordination',JSON.stringify(items));
 }
 function addCoordinationItem(){
   const all=coordinationItems();
