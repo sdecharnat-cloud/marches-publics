@@ -2263,9 +2263,9 @@ function companyReviewAliases(requirement){
     {keys:['urssaf','social'],aliases:['urssaf','attestation sociale']},
     {keys:['assurance','responsabilite civile'],aliases:['assurance','responsabilite civile','rc professionnelle']},
     {keys:['rib','releve identite bancaire'],aliases:['rib','releve identite bancaire']},
-    {keys:['chiffre affaires','chiffres d affaires','capacite financiere','capacites financieres','comptes annuels','bilan'],aliases:['chiffre affaires','chiffres d affaires','compte resultat','comptes annuels','bilan','liasse fiscale','capacite financiere']},
-    {keys:['reference','bonne execution','experience similaire'],aliases:['reference','bonne execution','experience similaire','attestation travaux']},
-    {keys:['presentation entreprise','moyens humains','moyens materiels','capacite technique'],aliases:['presentation entreprise','moyens humains','moyens materiels','capacite technique']},
+    {keys:['chiffre affaires','chiffres d affaires','capacite financiere','capacites financieres','comptes annuels','bilan'],aliases:['chiffre affaires','chiffres d affaires','compte resultat','compte de resultat','comptes annuels','bilan','liasse fiscale','capacite financiere']},
+    {keys:['reference','references','bonne execution','experience similaire'],aliases:['reference','references','bonne execution','experience similaire','attestation travaux']},
+    {keys:['presentation entreprise','presentation de l entreprise','moyens humains','moyens materiels','capacite technique'],aliases:['presentation entreprise','presentation de l entreprise','moyens humains','moyens materiels','capacite technique']},
     {keys:['qualification','certificat','certification'],aliases:['qualification','certificat','certification']},
     {keys:['memoire technique'],aliases:['memoire technique']}
   ];
@@ -2456,6 +2456,12 @@ renderIndividualAnalysis=function(){
   refreshCompanyComparisonAfterMarketChange();
 };
 addCompanyCandidateComparison();
+const saveCompanyProfileWithInventory=saveCompanyProfile;
+saveCompanyProfile=function(){saveCompanyProfileWithInventory();buildIndividualPrompt();};
+const addCompanyDocumentWithInventory=addCompanyDocument;
+addCompanyDocument=async function(){await addCompanyDocumentWithInventory();buildIndividualPrompt();renderCompanyCandidateComparison();};
+const saveMarketRequirementListWithComparison=saveMarketRequirementList;
+saveMarketRequirementList=function(){saveMarketRequirementListWithComparison();renderCompanyCandidateComparison();};
 buildIndividualPrompt();
 </script>
 </body>
