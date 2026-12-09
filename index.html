@@ -1440,13 +1440,6 @@ prepareIndividualAnalysis=function(){
 
 /* FIX-PROMPT-DCE-GENERIQUE-20261209 */
 buildIndividualPrompt=function(){
-  const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
-  const key=$('analysis-market')?.value;
-  const storedDceFiles=dceFilesMetadata();
-  const sourceFiles=key&&Object.prototype.hasOwnProperty.call(storedDceFiles,key)?storedDceFiles[key]:currentDceFiles();
-  const files=(sourceFiles||[]).filter(f=>f&&f.name&&!String(f.name).includes('.emptyFolderPlaceholder'));
-  const imported=files.map(f=>'- '+f.name).join('\n')||'- Aucun fichier répertorié dans le dossier du marché';
-  const extracted=Object.entries(dceExtractedText||{}).filter(([name,value])=>!String(name).includes('.emptyFolderPlaceholder')&&String(value||'').trim()).map(([name,value])=>'\n\n===== DOCUMENT : '+name+' =====\n'+value).join('');
   const companyName=$('co-name')?.value||'non renseignée';
   const companyActivities=$('co-activities')?.value||'non renseignées';
   const companyDocs=typeof companyDocumentsSummary==='function'?companyDocumentsSummary():'non renseignés';
@@ -1480,15 +1473,15 @@ buildIndividualPrompt=function(){
 '- Questions à poser à l’acheteur : rubrique 6, avec référence documentaire et motif.',
 '- Projet de mail à l’acheteur : reprendre uniquement les questions pertinentes et validées ; ne révéler ni stratégie interne, ni analyse de risques confidentielle, ni avis GO/NO GO.',
 '- Mentionne en tête si l’analyse est complète ou limitée par des pièces manquantes, illisibles ou une extraction incomplète.',
-'CONTEXTE DU MARCHÉ SÉLECTIONNÉ DANS L’APPLICATION (informations indicatives à vérifier dans les pièces) :',
-'Référence : '+(market.reference||'non renseignée'),
-'Objet : '+(market.object||'non renseigné'),
-'Acheteur : '+(market.buyer||'non renseigné'),
-'Date limite : '+(market.deadline||'non renseignée'),
-'Fichiers répertoriés dans le dossier de stockage de ce marché (à joindre à la conversation pour qu’ils puissent être analysés) :\n'+imported,
+
+
+
+
+
+
 company,
-'PROFILS DE SOUS-TRAITANTS / PARTENAIRES RENSEIGNÉS DANS L’APPLICATION (informations à vérifier, ne pas présumer de leur capacité) :\n'+subs,
-'CONTENU TEXTUEL EXTRAIT DES PIÈCES :'+(extracted||'\nAucun contenu textuel extrait n’est actuellement intégré au prompt. Cela n’empêche pas l’analyse si les fichiers correspondants sont réellement joints à la conversation. Si aucun fichier n’est joint, demande leur transmission avant de commencer.')
+'PROFILS DE SOUS-TRAITANTS / PARTENAIRES ÉVENTUELS (informations indicatives à vérifier, ne pas présumer de leur capacité) :\n'+subs,
+
   ].join('\n\n');
   const target=$('individualPrompt');if(target)target.textContent=prompt;
 };
