@@ -46,7 +46,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 | Cr10 — Rétroplanning | Jalons calculés depuis la date limite, responsables, cases d'avancement, dépendances et marges affichées. | Vérifier les dates réelles du RC, la date limite des questions, les délais fournisseurs et la marge de dépôt. |
 | Cr11 — Dépôt électronique | Plateforme, date/heure, fichiers finaux, accusé et preuve de dépôt. | Faire un dépôt de démonstration ou une simulation clairement identifiée, puis contrôler l'accusé et son archivage. |
 | Cr12 — Conformité | Checklist avec source/article/page, résultat, contrôleur, date, correction et preuve pour chaque point. | Renseigner les contrôles réellement effectués, corriger les écarts et conserver les preuves. |
-| Cr13 — Chorus Pro | Registre de factures, recherche/suivi manuel, lien Chorus Pro et statuts de cycle de vie. | Tester la procédure de dépôt et de recherche dans Chorus Pro avec des données de démonstration ; vérifier le statut exact retourné. |
+| Cr13 — Chorus Pro | Registre de factures, recherche/suivi manuel, lien Chorus Pro et statuts du cycle de vie. « À recycler » reste conservé en historique mais n'est pas proposé à la sélection conformément à la consigne du 23/09/2026. | Tester le dépôt et la recherche avec des données de démonstration. Attention : la documentation officielle consultée mentionne toujours « À recycler » comme statut de renvoi en cas d'erreur destinataire ; confirmer que son exclusion de la liste de sélection reste volontaire. |
 
 ## Sécurité et espace jury Supabase
 
