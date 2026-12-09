@@ -1163,7 +1163,7 @@ prepareIndividualAnalysis=function(){
     }catch(e){migrationErrors.push('Checklist : '+e.message);console.warn('Migration des pièces de checklist :',e)}
     await writeShared();
     if(migrated||unavailable||migrationErrors.length){
-      const message=(migrated?migrated+' ancien(s) fichier(s) transféré(s)':'Aucun ancien fichier transféré')+(unavailable?' ; '+unavailable+' ancien(s) fichier(s) local(aux) introuvable(s), à réimporter':'')+(migrationErrors.length?' ; migration incomplète : '+migrationErrors.slice(0,2).join(' | '):' ; stockage partagé à jour');
+      const message=(migrated?migrated+' ancien(s) fichier(s) transféré(s)':'Aucun ancien fichier transféré')+(unavailable?' ; '+unavailable+' ancien(s) fichier(s) local(aux) introuvable(s), à réimporter':'')+(migrationErrors.length?' ; migration incomplète : '+migrationErrors.slice(0,2).join(' | '):(unavailable?' ; fichiers non migrés à réimporter':' ; stockage partagé à jour'));
       setStatus(message);
     }
   }
