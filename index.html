@@ -1260,7 +1260,7 @@ renderInvoices = function(){
   const body=$('invoiceRows'); if(!body)return;
   body.innerHTML=invoices.map((x,i)=>{
     const statuses=CHORUS_PRO_STATUSES.map(v=>'<option value="'+invoiceEsc(v)+'" '+(x.status===v?'selected':'')+'>'+invoiceEsc(v)+'</option>').join('');
-    const legacy=x.status==='A recycler'?'<option value="A recycler" selected disabled>A recycler (historique)</option>':'';
+    const legacy=x.status&&!CHORUS_PRO_STATUSES.includes(x.status)?'<option value="'+invoiceEsc(x.status)+'" selected disabled>'+invoiceEsc(x.status)+' (historique)</option>':'';
     return '<tr>'+
       '<td><input value="'+invoiceEsc(x.number)+'" placeholder="N° facture" onchange="editInvoice('+i+',\'number\',this.value)"></td>'+
       '<td><input value="'+invoiceEsc(x.period)+'" placeholder="Période / situation" onchange="editInvoice('+i+',\'period\',this.value)"></td>'+
@@ -1344,5 +1344,31 @@ extractDceDocuments=async function(){
     }catch(e){console.error('Synchronisation des textes extraits impossible',e)}
   }
   buildIndividualPrompt();
+};
+</script>
+
+
+<script>
+/* DASHBOARD-CHORUS-STATUS-CONSISTENCY-20261209 */
+const dashboardBeforeChorusCorrection=improveDashboard;
+improveDashboard=function(){
+  dashboardBeforeChorusCorrection();
+  const panel=$('dashboard-cross-module');
+  if(!panel)return;
+  const metrics=panel.querySelectorAll('.metric');
+  const total=invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0);
+  const rejected=invoices.filter(x=>x.status==='Rejetée').length;
+  if(metrics[2]){
+    metrics[2].classList.toggle('warn',invoices.length>0);
+    metrics[2].classList.toggle('good',invoices.length===0);
+    const value=metrics[2].querySelector('strong'),label=metrics[2].querySelector('span'),detail=metrics[2].querySelector('small');
+    if(value)value.textContent=invoices.length;
+    if(label)label.textContent='Factures suivies';
+    if(detail)detail.textContent='Montant TTC saisi : '+total.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+  }
+  if(metrics[3]){
+    const value=metrics[3].querySelector('strong');
+    if(value)value.textContent=rejected;
+  }
 };
 </script>
