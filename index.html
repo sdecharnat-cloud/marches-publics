@@ -1117,7 +1117,7 @@ prepareIndividualAnalysis=function(){
     }catch(e){console.warn('Migration des pièces sous-traitants :',e)}
     try{
       const all=typeof depositProofMetadata==='function'?depositProofMetadata():{};const db=await depositProofDb();
-      for(const [marketKey,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='04_Depots/'+safeStorageName(marketKey)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
+      for(const [marketKey,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='01_Marches/'+marketStorageFolderForKey(marketKey)+'/04_Depots/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
       if(Object.keys(all).length){saveDepositProofMetadata(all)}
     }catch(e){console.warn('Migration des preuves de dépôt :',e)}
     /* Migration des fichiers finaux de candidature et des pièces rattachées à la checklist. */
