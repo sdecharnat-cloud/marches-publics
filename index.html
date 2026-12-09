@@ -351,6 +351,7 @@ const SUPABASE_URL='https://tmcjhhdxpvygqxrcbptx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_iNtLZtB4xS8xvMboyQLcBA_no-eaOuZ';
 const SUPABASE_BUCKET='solsouple';
 let dceRemoteFiles=[];
+let dceExtractedText={}; // État global des textes extraits, restauré par marché depuis le stockage local/Supabase.
 function dceFilesMetadata(){try{return JSON.parse(localStorage.getItem('solsouple-dce-files')||'{}')}catch(e){return{}}}
 function saveDceFilesMetadata(data){localStorage.setItem('solsouple-dce-files',JSON.stringify(data))}
 function safeStorageName(name){
