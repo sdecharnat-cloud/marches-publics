@@ -1878,7 +1878,7 @@ function openSharedDrive(){
     document.getElementById('home').appendChild(panel);
     document.getElementById('shared-drive-close').addEventListener('click',()=>panel.remove());
     document.getElementById('shared-drive-root').addEventListener('click',()=>browseSharedDrive(''));
-    document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();browseSharedDrive(parts.length?parts.join('/')+'/':'')});
+    document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();const parent=parts.join('/')+'/';browseSharedDrive(parent==='01_Marches/'?'':parent)});
   }
   panel.scrollIntoView({behavior:'smooth',block:'start'});browseSharedDrive('');
 }
