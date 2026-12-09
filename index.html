@@ -1068,7 +1068,45 @@ prepareIndividualAnalysis=function(){
       for(const [marketKey,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='04_Depots/'+safeStorageName(marketKey)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}}}
       if(Object.keys(all).length){saveDepositProofMetadata(all)}
     }catch(e){console.warn('Migration des preuves de dépôt :',e)}
+    /* Migration des fichiers finaux de candidature et des pièces rattachées à la checklist. */
+    try{
+      const all=typeof submissionFiles==='function'?submissionFiles():{};
+      const db=await submissionDb();
+      for(const [marketKey,items] of Object.entries(all)){
+        for(const item of items||[]){
+          if(item.storagePath)continue;
+          const req=db.transaction('files','readonly').objectStore('files').get(item.id);
+          const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+          if(record&&record.blob){
+            item.marketKey=marketKey;
+            item.storagePath=submissionSharedPath(marketKey,item.id,item.name);
+            await uploadSharedFile(record.blob,item.storagePath);
+            migrated++;
+          }
+        }
+      }
+      if(Object.keys(all).length)saveSubmissionFiles(all);
+    }catch(e){console.warn('Migration des fichiers finaux de candidature :',e)}
+    try{
+      const all=typeof pieceAttachmentMetadata==='function'?pieceAttachmentMetadata():{};
+      const db=await submissionDb();
+      for(const [marketKey,items] of Object.entries(all)){
+        for(const [pieceIndex,item] of Object.entries(items||{})){
+          if(!item||item.storagePath)continue;
+          const req=db.transaction('files','readonly').objectStore('files').get(item.id);
+          const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+          if(record&&record.blob){
+            item.marketKey=marketKey;
+            item.storagePath=submissionSharedPath(marketKey,item.id,item.name);
+            await uploadSharedFile(record.blob,item.storagePath);
+            migrated++;
+          }
+        }
+      }
+      if(Object.keys(all).length)savePieceAttachmentMetadata(all);
+    }catch(e){console.warn('Migration des pièces de checklist :',e)}
     if(migrated){setStatus(migrated+' ancien(s) fichier(s) transféré(s)');await writeShared()}
+    else{await writeShared()}
   }
   async function connect(email,password){
     const data=await authRequest('token?grant_type=password',{email,password});
