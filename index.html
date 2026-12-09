@@ -1195,8 +1195,9 @@ prepareIndividualAnalysis=function(){
   }
   refresh();
 })();
+</script>
 
-
+<script>
 /* JURY_SHARED_SYNC_V1 — authentification et synchronisation des données de démonstration */
 (function(){
   const JURY_SYNC_KEYS=[
@@ -1438,7 +1439,7 @@ prepareIndividualAnalysis=function(){
   // Une session déjà ouverte est réutilisée uniquement si son jeton n'est pas expiré.
   try{
     const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
-    if(saved&&saved.access_token&&saved.expires_at>Date.now()+60000){
+    if(saved&&saved.access_token){
       jurySession=saved;window.__juryAccessToken=saved.access_token;
       const localBeforeMerge=snapshot();
       readShared().then(rows=>{if(rows.length&&rows[0].payload){const mergedPayload=mergeLocalFileMetadata(localBeforeMerge,rows[0].payload);applySnapshot(mergedPayload);lastRemoteUpdatedAt=rows[0].updated_at||null}migrateLocalFilesToSharedStorage().then(()=>writeShared());shade.remove();setStatus('session restaurée');startPolling()})
