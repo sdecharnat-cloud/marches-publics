@@ -8,7 +8,7 @@
 </style></head><body>
 <header><div class="wrap"><div><h1>Réponse aux marchés publics</h1><p>Suivre les opportunités, analyser le DCE et sécuriser le dépôt.</p></div><div class="case">Démonstration · Ville du Havre<br><b>Aire de jeux Léon Moussinac</b></div></div></header>
 <main class="wrap"><div class="notice"><b>Mode démonstration.</b> Le dossier est prérempli avec le cas Léon Moussinac. Les contrôles et prompts IA assistent la revue mais ne remplacent pas une validation juridique.</div>
-<nav class="nav" id="nav"><button class="active" data-p="home">Vue d'ensemble</button><button data-p="veille">Veille & qualification</button><button data-p="dce">Analyse DCE</button><button data-p="candidature">Candidature</button><button data-p="planning">Rétroplanning</button><button data-p="controle">Contrôle & dépôt</button><button data-p="chorus">Chorus Pro</button></nav>
+<nav class="nav" id="nav"><button class="active" data-p="home">Vue d'ensemble</button><button data-p="veille">Veille & qualification</button><button data-p="dce">Analyse DCE</button><button data-p="candidature">Candidature</button><button data-p="planning">Rétroplanning</button><button data-p="controle">Contrôle & dépôt</button><button data-p="chorus">Chorus Pro</button><button data-p="drive">Stockage partagé</button></nav>
 
 <section class="page active" id="home"><h2>Les priorités du dossier</h2><p class="lead">Marché de travaux · MPE76 · remise électronique au 15 février 2027 à 16 h.</p><div class="cards"><div class="metric good"><strong>4</strong><span>Profils de veille actifs</span><small>C1 · critères et sources définis</small></div><div class="metric warn"><strong>3</strong><span>Points à vérifier</span><small>C2 · revue DCE</small></div><div class="metric"><strong>8 / 11</strong><span>Pièces disponibles</span><small>C3 · candidature / offre</small></div><div class="metric alert"><strong>J-81</strong><span>Avant dépôt</span><small>C5 · date cible</small></div></div><div class="grid"><div class="card"><h3>À faire maintenant</h3><ul class="list"><li><span class="dot alert"></span><b>Confirmer la stratégie Go / No Go</b><br><span class="muted">Vérifier la capacité, les références et la charge de travail.</span></li><li><span class="dot warn"></span><b>Lever les écarts documentaires</b><br><span class="muted">Dates, durée et plans à confirmer avant chiffrage.</span></li><li><span class="dot"></span><b>Lancer le mémoire technique</b><br><span class="muted">Méthode, moyens, sécurité, déchets et preuves EN 1177.</span></li></ul></div><div class="card"><h3>Compétences visibles à l'évaluation</h3><p class="muted">Chaque module produit une preuve de travail directement exploitable.</p><div class="comp"><div class="ok"><b>C1</b>Veille</div><div class="ok"><b>C2</b>DCE & IA</div><div class="todo"><b>C3</b>Candidature</div><div><b>C4</b>Coordination</div><div class="todo"><b>C5</b>Démat.</div><div class="todo"><b>C6</b>Contrôle</div><div><b>C7</b>Chorus</div></div></div></div><div class="card" style="margin-top:14px"><h3>Avancement global</h3><div class="table"><table><thead><tr><th>Étape</th><th>État</th><th>Preuve attendue</th><th>Responsable</th></tr></thead><tbody><tr><td>Qualification de l'avis</td><td><span class="badge green">Terminée</span></td><td>Fiche AAPC et décision Go / No Go</td><td>Chargé(e) marchés</td></tr><tr><td>Analyse DCE</td><td><span class="badge amber">À finaliser</span></td><td>Matrice des pièces et questions</td><td>Marchés + technique</td></tr><tr><td>Candidature / offre</td><td><span class="badge blue">En préparation</span></td><td>Dossier classé et pièces valides</td><td>Équipe réponse</td></tr><tr><td>Dépôt MPE76</td><td><span class="badge gray">Planifié</span></td><td>Accusé de réception, copie de sauvegarde</td><td>Mandataire</td></tr></tbody></table></div></div></section>
 
@@ -62,6 +62,8 @@
 </div>
 <div class="card" style="margin-top:14px"><h3>Historique des événements</h3><div class="grid"><div><label>Facture concernée</label><input id="invEventInvoice" placeholder="N° de facture"></div><div><label>Date de l'événement</label><input id="invEventDate" type="date"></div><div><label>Événement</label><select id="invEventType"><option>Dépôt effectué</option><option>Mise à disposition</option><option>Prise en charge</option><option>En cours de traitement</option><option>Rejet</option><option>Mise en paiement</option><option>Règlement reçu</option></select></div><div><label>Référence / commentaire</label><input id="invEventNote" placeholder="Accusé, motif du rejet, référence…"></div></div><div class="actions"><button class="btn" onclick="addInvoiceEvent()">Ajouter à l'historique</button></div><div id="invoiceEventList" class="muted"></div></div>
 <div class="alert" style="margin-top:14px"><b>Important :</b> ce module assure le suivi interne. Il ne se connecte pas directement à Chorus Pro et ne dépose aucune facture automatiquement. Vérifier les délais, formats, pièces et modalités dans le marché et sur le portail Chorus Pro. Ne pas présumer d'un délai de paiement ni d'une exigence de signature.</div></section>
+<section class="page" id="drive"><h2>Stockage partagé – Supabase</h2><p class="lead">Espace de consultation du jury : pièces permanentes de l’entreprise et documents du marché Léon Moussinac. Consultation et téléchargement uniquement ; aucune modification ni suppression n’est proposée.</p><div class="card" id="shared-drive-browser"><div class="details"><h3>Drive Solsouple partagé</h3><button class="btn" id="shared-drive-close" type="button">Retour au tableau de bord</button></div><p class="muted">Sélectionnez un espace pour parcourir les documents partagés.</p><div class="details"><b id="shared-drive-path">/</b><span><button class="btn" id="shared-drive-root" type="button">Racine</button> <button class="btn" id="shared-drive-parent" type="button">Dossier parent</button></span></div><div id="shared-drive-list"></div></div></section>
+
 <footer>Tableau de bord de démonstration · Données sauvegardées localement dans ce navigateur</footer></main>
 <script>
 const $=x=>document.getElementById(x),KEY='marche-leon-v1';
@@ -1983,6 +1985,10 @@ renderMarketFollowUp();
 
 <script>
 /* JURY-SHARED-DRIVE-BROWSER-20261209 */
+document.getElementById('shared-drive-close').addEventListener('click',()=>go('home'));
+document.getElementById('shared-drive-root').addEventListener('click',()=>browseSharedDrive(''));
+document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();browseSharedDrive(parts.length?parts.join('/')+'/':'')});
+
 let sharedDrivePrefix='';
 async function browseSharedDrive(prefix){
   sharedDrivePrefix=String(prefix||'');
@@ -1997,7 +2003,16 @@ async function browseSharedDrive(prefix){
     const data=await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:sharedDrivePrefix,limit:200,offset:0,sortBy:{column:'name',order:'asc'}})});
     const entries=(data||[]).filter(x=>x&&x.name).sort((a,b)=>(!!b.id)-(!!a.id)||a.name.localeCompare(b.name,'fr'));
     list.innerHTML='';
-    if(!entries.length){list.textContent='Aucun dossier ou fichier visible à cet emplacement.';return}
+    if(sharedDrivePrefix===''){
+      const shortcuts=[['00_Socle_Entreprise/','Pièces permanentes de l’entreprise'],['01_Marches/LEON_MOUSSINAC/','Dossier de marché – Léon Moussinac']];
+      shortcuts.forEach(([path,label])=>{
+        const row=document.createElement('div');row.className='details';
+        const title=document.createElement('b');title.textContent='📁 '+label;row.appendChild(title);
+        const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Ouvrir';
+        button.addEventListener('click',()=>browseSharedDrive(path));row.appendChild(button);list.appendChild(row);
+      });
+    }
+    if(!entries.length){if(sharedDrivePrefix!=='')list.textContent='Aucun dossier ou fichier visible à cet emplacement.';return}
     entries.forEach(entry=>{
       const row=document.createElement('div');row.className='details';
       const label=document.createElement('b');
@@ -2018,16 +2033,10 @@ async function browseSharedDrive(prefix){
   }catch(e){list.textContent='Accès au stockage impossible : '+e.message+'. Vérifiez les droits de lecture du compte jury sur le bucket partagé.'}
 }
 function openSharedDrive(){
-  let panel=document.getElementById('shared-drive-browser');
-  if(!panel){
-    panel=document.createElement('div');panel.id='shared-drive-browser';panel.className='card';panel.style.marginTop='14px';
-    panel.innerHTML='<div class="details"><h3>Stockage partagé – Supabase</h3><button class="btn" id="shared-drive-close" type="button">Fermer</button></div><p class="muted">Drive Solsouple partagé : consultation et téléchargement des pièces permanentes de l’entreprise (00_Socle_Entreprise) et du dossier de marché Léon Moussinac (01_Marches/LEON_MOUSSINAC). Aucun bouton de modification ou de suppression n’est proposé au jury.</p><div class="details"><b id="shared-drive-path">/</b><span><button class="btn" id="shared-drive-root" type="button">Racine</button> <button class="btn" id="shared-drive-parent" type="button">Dossier parent</button></span></div><div id="shared-drive-list"></div>';
-    document.getElementById('home').appendChild(panel);
-    document.getElementById('shared-drive-close').addEventListener('click',()=>panel.remove());
-    document.getElementById('shared-drive-root').addEventListener('click',()=>browseSharedDrive(''));
-    document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();browseSharedDrive(parts.length?parts.join('/')+'/':'')});
-  }
-  panel.scrollIntoView({behavior:'smooth',block:'start'});browseSharedDrive('');
+  const panel=document.getElementById('shared-drive-browser');
+  if(!panel)return;
+  go('drive');
+  browseSharedDrive('');
 }
 </script>
 
