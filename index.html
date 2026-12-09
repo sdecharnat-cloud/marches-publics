@@ -1445,13 +1445,13 @@ buildIndividualPrompt=function(){
   const storedDceFiles=dceFilesMetadata();
   const sourceFiles=key&&Object.prototype.hasOwnProperty.call(storedDceFiles,key)?storedDceFiles[key]:currentDceFiles();
   const files=(sourceFiles||[]).filter(f=>f&&f.name&&!String(f.name).includes('.emptyFolderPlaceholder'));
-  const imported=files.map(f=>'- '+f.name).join('\\n')||'- Aucun fichier répertorié dans le dossier du marché';
-  const extracted=Object.entries(dceExtractedText||{}).filter(([name,value])=>!String(name).includes('.emptyFolderPlaceholder')&&String(value||'').trim()).map(([name,value])=>'\\n\\n===== DOCUMENT : '+name+' =====\\n'+value).join('');
+  const imported=files.map(f=>'- '+f.name).join('\n')||'- Aucun fichier répertorié dans le dossier du marché';
+  const extracted=Object.entries(dceExtractedText||{}).filter(([name,value])=>!String(name).includes('.emptyFolderPlaceholder')&&String(value||'').trim()).map(([name,value])=>'\n\n===== DOCUMENT : '+name+' =====\n'+value).join('');
   const companyName=$('co-name')?.value||'non renseignée';
   const companyActivities=$('co-activities')?.value||'non renseignées';
   const companyDocs=typeof companyDocumentsSummary==='function'?companyDocumentsSummary():'non renseignés';
-  const company='PROFIL DE L’ENTREPRISE CANDIDATE\\nNom : '+companyName+'\\nActivités déclarées : '+companyActivities+'\\nDocuments entreprise disponibles dans l’application : '+companyDocs;
-  const subs=typeof subcontractorProfiles==='function'?subcontractorProfiles().map(x=>x.name+' | statut : '+x.status+' | périmètre : '+(x.scope||'non précisé')+' | références : '+(x.references||'non renseignées')+' | justificatifs : '+(x.documents||'non renseignés')).join('\\n'):'Aucun profil de sous-traitant renseigné';
+  const company='PROFIL DE L’ENTREPRISE CANDIDATE\nNom : '+companyName+'\nActivités déclarées : '+companyActivities+'\nDocuments entreprise disponibles dans l’application : '+companyDocs;
+  const subs=typeof subcontractorProfiles==='function'?subcontractorProfiles().map(x=>x.name+' | statut : '+x.status+' | périmètre : '+(x.scope||'non précisé')+' | références : '+(x.references||'non renseignées')+' | justificatifs : '+(x.documents||'non renseignés')).join('\n'):'Aucun profil de sous-traitant renseigné';
   const prompt=[
 'MISSION — ANALYSE GÉNÉRIQUE D’UN DOSSIER DE CONSULTATION DES ENTREPRISES (DCE)',
 'Tu es un analyste expérimenté de la commande publique française. Ta mission est d’analyser tout type de marché public et tout type de DCE, quel que soit le secteur d’activité, la nature des prestations (travaux, fournitures ou services), l’acheteur ou la procédure. Adapte ton analyse aux documents réellement transmis ; ne présume jamais qu’il s’agit d’un marché de travaux ou d’un secteur particulier.',
@@ -1485,11 +1485,11 @@ buildIndividualPrompt=function(){
 'Objet : '+(market.object||'non renseigné'),
 'Acheteur : '+(market.buyer||'non renseigné'),
 'Date limite : '+(market.deadline||'non renseignée'),
-'Fichiers répertoriés dans le dossier de stockage de ce marché (à joindre à la conversation pour qu’ils puissent être analysés) :\\n'+imported,
+'Fichiers répertoriés dans le dossier de stockage de ce marché (à joindre à la conversation pour qu’ils puissent être analysés) :\n'+imported,
 company,
-'PROFILS DE SOUS-TRAITANTS / PARTENAIRES RENSEIGNÉS DANS L’APPLICATION (informations à vérifier, ne pas présumer de leur capacité) :\\n'+subs,
-'CONTENU TEXTUEL EXTRAIT DES PIÈCES :'+(extracted||'\\nAucun contenu textuel extrait n’est actuellement intégré au prompt. Cela n’empêche pas l’analyse si les fichiers correspondants sont réellement joints à la conversation. Si aucun fichier n’est joint, demande leur transmission avant de commencer.')
-  ].join('\\n\\n');
+'PROFILS DE SOUS-TRAITANTS / PARTENAIRES RENSEIGNÉS DANS L’APPLICATION (informations à vérifier, ne pas présumer de leur capacité) :\n'+subs,
+'CONTENU TEXTUEL EXTRAIT DES PIÈCES :'+(extracted||'\nAucun contenu textuel extrait n’est actuellement intégré au prompt. Cela n’empêche pas l’analyse si les fichiers correspondants sont réellement joints à la conversation. Si aucun fichier n’est joint, demande leur transmission avant de commencer.')
+  ].join('\n\n');
   const target=$('individualPrompt');if(target)target.textContent=prompt;
 };
 
