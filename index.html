@@ -2304,7 +2304,7 @@ function companyCandidateRequirementLines(key){
   return raw.split(/\r?\n|;/).map(line=>line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(Boolean);
 }
 function addCompanyCandidateComparison(){
-  const page=$('candidature');
+  const page=$('company');
   if(!page||$('company-candidate-comparison'))return;
   const panel=document.createElement('div');
   panel.id='company-candidate-comparison';
@@ -2316,8 +2316,8 @@ function addCompanyCandidateComparison(){
     '<div id="company-review-summary" class="report-note"></div>'+
     '<div class="table"><table><thead><tr><th>Exigence relevée dans le RC</th><th>Pièce du socle entreprise</th><th>Fichier disponible</th><th>Validité / contrôle</th><th>Action</th></tr></thead><tbody id="company-review-rows"></tbody></table></div>'+
     '<p class="report-note">Les fichiers du socle restent dans leur dossier d’origine. Téléchargez uniquement les pièces utiles après contrôle, puis joignez-les manuellement au dossier du marché. La correspondance proposée est indicative.</p>';
-  const first=page.querySelector('.card');
-  if(first)first.insertAdjacentElement('afterend',panel);else page.appendChild(panel);
+  const docsCard=$('companyDocsRows')?.closest('.card');
+  if(docsCard)docsCard.insertAdjacentElement('afterend',panel);else page.appendChild(panel);
   const select=$('company-review-market');
   select.innerHTML=marketBase().map(m=>'<option value="'+escAttr(m.key)+'">'+escAttr((m.reference||m.key)+' — '+(m.object||''))+'</option>').join('');
   const active=$('analysis-market')?.value;
