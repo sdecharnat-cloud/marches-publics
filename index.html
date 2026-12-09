@@ -2312,7 +2312,7 @@ function addCompanyCandidateComparison(){
   panel.style.marginTop='14px';
   panel.innerHTML='<h3>Comparaison des exigences du RC avec le socle entreprise</h3>'+
     '<p class="muted">Sélectionnez le marché. La liste des exigences doit provenir du RC ou de l’analyse DCE. Les pièces permanentes sont conservées dans 00_Socle_Entreprise ; seules les pièces utiles au marché sont copiées dans son dossier. Une pièce disponible n’est pas automatiquement déclarée conforme.</p>'+
-    '<div class="grid"><div><label>Marché à contrôler</label><select id="company-review-market" onchange="renderCompanyCandidateComparison()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="go(\\'dce\\')">Compléter les pièces exigées dans Analyse DCE</button></div></div>'+
+    '<div class="grid"><div><label>Marché à contrôler</label><select id="company-review-market" onchange="renderCompanyCandidateComparison()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="go(\'dce\')">Compléter les pièces exigées dans Analyse DCE</button></div></div>'+
     '<div id="company-review-summary" class="report-note"></div>'+
     '<div class="table"><table><thead><tr><th>Exigence relevée dans le RC</th><th>Pièce du socle entreprise</th><th>Fichier disponible</th><th>Validité / contrôle</th><th>Action</th></tr></thead><tbody id="company-review-rows"></tbody></table></div>'+
     '<p class="report-note">Le bouton « Copier dans le dossier du marché » crée une copie de travail dans le dossier du marché. L’original du socle entreprise n’est ni déplacé ni supprimé. La copie reste « À contrôler » jusqu’à validation humaine.</p>';
