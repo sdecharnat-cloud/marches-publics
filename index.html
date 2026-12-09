@@ -1834,27 +1834,42 @@ async function browseSharedDrive(prefix){
   const panel=document.getElementById('shared-drive-browser');
   if(!panel)return;
   const list=document.getElementById('shared-drive-list');
-  const crumb=document.getElementById('shared-drive-path');
+  document.getElementById('shared-drive-path').textContent='/'+sharedDrivePrefix;
   list.innerHTML='<p class="muted">Chargement du stockage partagé…</p>';
-  crumb.textContent='/'+sharedDrivePrefix;
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
     const data=await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:sharedDrivePrefix,limit:200,offset:0,sortBy:{column:'name',order:'asc'}})});
     const entries=(data||[]).filter(x=>x&&x.name).sort((a,b)=>(!!b.id)-(!!a.id)||a.name.localeCompare(b.name,'fr'));
-    if(!entries.length){list.innerHTML='<p class="muted">Aucun dossier ou fichier visible à cet emplacement.</p>';return}
-    list.innerHTML=entries.map(e=>{
-      const path=sharedDrivePrefix+e.name;
-      if(!e.id||!e.metadata)return '<div class="details"><b>📁 '+escAttr(e.name)+'</b><button class="btn" type="button" onclick="browseSharedDrive(\\''+escAttr(path+'/')+'\\')">Ouvrir</button></div>';
-      return '<div class="details"><span><b>📄 '+escAttr(e.name)+'</b><small>'+(Number(e.metadata.size||0)?readableSize(Number(e.metadata.size)):'')+'</small></span><button class="btn" type="button" onclick="downloadSharedFile(\\''+escAttr(path)+'\\',\\''+escAttr(e.name)+'\\')">Télécharger</button></div>';
-    }).join('');
-  }catch(e){list.innerHTML='<p class="muted">Accès au stockage impossible : '+escAttr(e.message)+'<br>Vérifiez les droits de lecture du compte jury sur le bucket partagé.</p>'}
+    list.innerHTML='';
+    if(!entries.length){list.textContent='Aucun dossier ou fichier visible à cet emplacement.';return}
+    entries.forEach(entry=>{
+      const row=document.createElement('div');row.className='details';
+      const label=document.createElement('b');
+      const path=sharedDrivePrefix+entry.name;
+      const isFile=!!(entry.id&&entry.metadata);
+      label.textContent=(isFile?'📄 ':'📁 ')+entry.name;
+      row.appendChild(label);
+      if(isFile){
+        const info=document.createElement('small');info.textContent=Number(entry.metadata.size||0)?readableSize(Number(entry.metadata.size)):'';row.appendChild(info);
+        const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Télécharger';
+        button.addEventListener('click',()=>downloadSharedFile(path,entry.name));row.appendChild(button);
+      }else{
+        const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Ouvrir';
+        button.addEventListener('click',()=>browseSharedDrive(path+'/'));row.appendChild(button);
+      }
+      list.appendChild(row);
+    });
+  }catch(e){list.textContent='Accès au stockage impossible : '+e.message+'. Vérifiez les droits de lecture du compte jury sur le bucket partagé.'}
 }
 function openSharedDrive(){
   let panel=document.getElementById('shared-drive-browser');
   if(!panel){
     panel=document.createElement('div');panel.id='shared-drive-browser';panel.className='card';panel.style.marginTop='14px';
-    panel.innerHTML='<div class="details"><h3>Stockage partagé – Supabase</h3><button class="btn" type="button" onclick="document.getElementById(\\'shared-drive-browser\\').remove()">Fermer</button></div><p class="muted">Consultation des dossiers et téléchargement des documents accessibles au compte jury. Les fichiers ne peuvent pas être modifiés depuis cet explorateur.</p><div class="details"><b id="shared-drive-path">/</b><span><button class="btn" type="button" onclick="browseSharedDrive(\\'\\')">Racine</button> <button class="btn" type="button" onclick="browseSharedDrive(sharedDrivePrefix.split(\\'/\\').filter(Boolean).slice(0,-1).join(\\'/\\')+(sharedDrivePrefix.split(\\'/\\').filter(Boolean).length>1?\\'/\\':''))">Dossier parent</button></span></div><div id="shared-drive-list"></div>';
-    const home=document.getElementById('home');home.appendChild(panel);
+    panel.innerHTML='<div class="details"><h3>Stockage partagé – Supabase</h3><button class="btn" id="shared-drive-close" type="button">Fermer</button></div><p class="muted">Consultation des dossiers et téléchargement des documents accessibles au compte jury. Les fichiers ne peuvent pas être modifiés depuis cet explorateur.</p><div class="details"><b id="shared-drive-path">/</b><span><button class="btn" id="shared-drive-root" type="button">Racine</button> <button class="btn" id="shared-drive-parent" type="button">Dossier parent</button></span></div><div id="shared-drive-list"></div>';
+    document.getElementById('home').appendChild(panel);
+    document.getElementById('shared-drive-close').addEventListener('click',()=>panel.remove());
+    document.getElementById('shared-drive-root').addEventListener('click',()=>browseSharedDrive(''));
+    document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();browseSharedDrive(parts.length?parts.join('/')+'/':'')});
   }
   panel.scrollIntoView({behavior:'smooth',block:'start'});browseSharedDrive('');
 }
