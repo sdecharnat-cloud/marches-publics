@@ -638,7 +638,7 @@ function streamlineNavigation(){
     flow.id='responseFlow';
     flow.className='card';
     flow.style.margin='0 0 14px';
-    flow.innerHTML='<h3>Parcours de réponse</h3><p class="muted">Suivez les étapes dans cet ordre pour le marché sélectionné. Chaque étape conserve vos informations.</p><div class="actions"><button class="btn primary" type="button" onclick="go(\\'dce\\')">1. Analyser le DCE</button><button class="btn" type="button" onclick="go(\\'company\\')">2. Préparer l’entreprise et les pièces</button><button class="btn" type="button" onclick="go(\\'planning\\')">3. Organiser la réponse</button><button class="btn" type="button" onclick="go(\\'controle\\')">4. Vérifier et déposer</button></div>';
+    flow.innerHTML='<h3>Parcours de réponse</h3><p class="muted">Suivez les étapes dans cet ordre pour le marché sélectionné. Chaque étape conserve vos informations.</p><div class="actions"><button class="btn primary" type="button" onclick="go(\'dce\')">1. Analyser le DCE</button><button class="btn" type="button" onclick="go(\'company\')">2. Préparer l’entreprise et les pièces</button><button class="btn" type="button" onclick="go(\'planning\')">3. Organiser la réponse</button><button class="btn" type="button" onclick="go(\'controle\')">4. Vérifier et déposer</button></div>';
     const firstCard=dce.querySelector('.card');
     if(firstCard)dce.insertBefore(flow,firstCard);
   }
@@ -647,7 +647,7 @@ function streamlineNavigation(){
     if(section&&!section.querySelector('.workflow-back')){
       const nav=document.createElement('div');
       nav.className='actions workflow-back';
-      nav.innerHTML='<button class="btn" type="button" onclick="go(\\'dce\\')">← Retour au dossier</button>'+(index===0?'<button class="btn primary" type="button" onclick="go(\\'controle\\')">Étape suivante →</button>':'');
+      nav.innerHTML='<button class="btn" type="button" onclick="go(\'dce\')">← Retour au dossier</button>'+(index===0?'<button class="btn primary" type="button" onclick="go(\'controle\')">Étape suivante →</button>':'');
       section.append(nav);
     }
   });
