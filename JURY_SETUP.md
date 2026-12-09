@@ -37,7 +37,6 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
   - `10_Sous_traitant/`
   - `11_DUME_Generique/`
 - `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé ; les sous-dossiers DCE, suivi, réponse et dépôt sont créés par l'application.
-- `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé, seul répertoire visible par le compte jury.
 
 ## Fonctionnement prévu
 
@@ -51,5 +50,5 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 ## Limites à valider avant ouverture au jury
 
 La synchronisation JSON partagée utilise un enregistrement commun : éviter les modifications simultanées du même écran par plusieurs membres. Le dernier enregistrement peut remplacer une modification concurrente. La matrice de coordination Cr9 est également synchronisée dans cet enregistrement.
-Le test final doit être réalisé avec deux navigateurs ou deux ordinateurs : connexion, navigation dans l'explorateur du seul dossier Léon Moussinac, lecture et téléchargement d'un DCE, ajout/téléchargement d'un fichier final du pli et d'une preuve de dépôt, modification d'une échéance et vérification de la facturation.
+Le test final doit être réalisé avec deux navigateurs ou deux ordinateurs : connexion, navigation dans les deux espaces autorisés : socle entreprise et dossier Léon Moussinac, lecture et téléchargement d'un DCE, ajout/téléchargement d'un fichier final du pli et d'une preuve de dépôt, modification d'une échéance et vérification de la facturation.
 La mise en ligne GitHub Pages et le test réel Supabase restent des opérations distinctes du commit sur la branche.
