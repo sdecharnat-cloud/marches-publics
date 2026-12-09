@@ -2035,4 +2035,19 @@ removeDepositProof=async function(){juryDeleteBlocked()};
 removeSubmissionFile=async function(){juryDeleteBlocked()};
 removePieceFile=async function(){juryDeleteBlocked()};
 removeFollowupMailWord=async function(){juryDeleteBlocked()};
+/* Le tableau de bord final remplace le HTML initial : réinsérer explicitement l'accès au Drive Supabase. */
+const dashboardBeforeSharedDriveButton=improveDashboard;
+improveDashboard=function(){
+  dashboardBeforeSharedDriveButton();
+  const hero=$('home')?.querySelector('.hero');
+  if(!hero||hero.querySelector('#open-shared-drive-dashboard'))return;
+  const button=document.createElement('button');
+  button.id='open-shared-drive-dashboard';
+  button.className='btn';
+  button.type='button';
+  button.textContent='Explorer le Drive Supabase';
+  button.addEventListener('click',()=>openSharedDrive());
+  hero.appendChild(button);
+};
+improveDashboard();
 </script>
