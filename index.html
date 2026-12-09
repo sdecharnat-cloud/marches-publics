@@ -1818,8 +1818,8 @@ renderMarketFollowUp=function(){
   target.querySelectorAll('.card[data-market-key]').forEach(card=>{
     const key=card.dataset.marketKey,files=followupMailFiles()[key]||[];
     const panel=document.createElement('div');panel.className='card';panel.style.marginTop='12px';
-    const items=files.length?files.map((item,index)=>'<div class="details"><b>'+escAttr(item.name)+'</b><span><button class="btn" type="button" onclick="downloadFollowupMailWord(\\''+key+'\\','+index+')">Télécharger</button> <button class="btn" type="button" onclick="removeFollowupMailWord(\\''+key+'\\','+index+')">Retirer</button></span></div>').join(''):'<p class="muted">Aucun courrier Word joint au suivi pour ce marché.</p>';
-    panel.innerHTML='<h4>Courrier de questions à l’acheteur</h4><p class="muted">Générez le courrier à partir des questions enregistrées et archivez-le dans le stockage partagé du marché.</p><div class="actions"><button class="btn primary" type="button" onclick="createFollowupMailWord(\\''+key+'\\')">Générer et joindre le courrier Word</button></div>'+items;
+    const items=files.length?files.map((item,index)=>'<div class="details"><b>'+escAttr(item.name)+'</b><span><button class="btn" type="button" onclick="downloadFollowupMailWord(\''+key+'\','+index+')">Télécharger</button> <button class="btn" type="button" onclick="removeFollowupMailWord(\''+key+'\','+index+')">Retirer</button></span></div>').join(''):'<p class="muted">Aucun courrier Word joint au suivi pour ce marché.</p>';
+    panel.innerHTML='<h4>Courrier de questions à l’acheteur</h4><p class="muted">Générez le courrier à partir des questions enregistrées et archivez-le dans le stockage partagé du marché.</p><div class="actions"><button class="btn primary" type="button" onclick="createFollowupMailWord(\''+key+'\')">Générer et joindre le courrier Word</button></div>'+items;
     card.appendChild(panel);
   });
 };
