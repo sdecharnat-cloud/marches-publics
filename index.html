@@ -455,111 +455,87 @@ function dceFileExtension(name){
   const match=String(name||'').trim().match(/\.([^.]+)$/);
   return match?match[1].toLowerCase():'—';
 }
+function normalizeDceFilename(name){
+  return String(name||'').normalize('NFKC').trim().replace(/\\s+/g,' ').toLocaleLowerCase('fr');
+}
+function isDceDemoUpload(file){
+  return String(file?.path||'').replace(/\\\\/g,'/').split('/').includes('99_DEMONSTRATION_UPLOADS');
+}
 function renderDceFiles(){
   const body=$('analysisDceFileRows');if(!body)return;const files=currentDceFiles();
   body.innerHTML=files.length?files.map((f,i)=>{
-    const deletable=String(f.path||'').includes('/99_DEMONSTRATION_UPLOADS/');
+    const deletable=isDceDemoUpload(f);
     const action='<button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button> '+
       (deletable?'<button class="btn" type="button" onclick="removeDceFile('+i+')" title="Supprimer ce dépôt de démonstration">Supprimer</button>':'<span class="muted">Pièce permanente protégée</span>');
     return '<tr><td><b title="'+escAttr(f.name)+'" style="display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word">'+escAttr(f.name)+'</b></td><td>'+escAttr(dceFileExtension(f.name))+'</td><td>'+readableSize(f.size||0)+'</td><td>'+action+'</td></tr>';
   }).join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
 }
 async function addDceFiles(){
-  const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
-  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/99_DEMONSTRATION_UPLOADS/';
-  let attemptedPath=prefix;
+  const input=$('analysis-dce-files'),files=[...(input?.files||[])];
+  if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
+    await refreshDceFiles();
+    const existing=currentDceFiles();
+    const existingNames=new Set(existing.map(f=>normalizeDceFilename(f.name)));
+    const selectedNames=new Set(),duplicates=[];
     for(const file of files){
-      const name=String(file.name||'document');const path=prefix+name;attemptedPath=path;
-      const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}),body:file});
-      if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error(name+' — '+response.status+' '+detail)}
+      const normalized=normalizeDceFilename(file.name);
+      if(existingNames.has(normalized)||selectedNames.has(normalized))duplicates.push(file.name);
+      selectedNames.add(normalized);
     }
-    input.value='';await refreshDceFiles();
-    const listed=currentDceFiles().map(f=>f.name).join(', ');$('analysis-docs').value=listed;saveIndividualAnalysisSilent();buildIndividualPrompt();
-    alert(files.length+' fichier(s) envoyé(s) dans Supabase pour ce marché.');
+    if(duplicates.length){
+      alert('DÉPÔT REFUSÉ — fichier(s) déjà présent(s) dans ce marché :\\n• '+[...new Set(duplicates)].join('\\n• ')+'\\n\\nAucun fichier de cette sélection n’a été envoyé. Pour remplacer un dépôt de démonstration, supprimez-le d’abord puis recommencez. Les pièces permanentes ne peuvent pas être supprimées.');
+      return;
+    }
+    const key=marketStorageFolder(),prefix='01_Marches/'+key+'/01_DCE/99_DEMONSTRATION_UPLOADS/';
+    let uploaded=0;
+    for(const file of files){
+      const path=prefix+String(file.name||'document');
+      const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{
+        method:'POST',
+        headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}),
+        body:file
+      });
+      if(!response.ok){
+        let detail='';try{detail=await response.text()}catch(e){}
+        throw new Error(file.name+' — '+response.status+' '+detail);
+      }
+      uploaded++;
+    }
+    input.value='';
+    await refreshDceFiles();
+    const listed=currentDceFiles().map(f=>f.name).join(', ');
+    $('analysis-docs').value=listed;saveIndividualAnalysisSilent();buildIndividualPrompt();
+    alert(uploaded+' fichier(s) envoyé(s) dans le dossier de démonstration du marché.');
   }catch(e){
-    let userId='non déterminé';
-    try{const token=window.__juryAccessToken;if(token){const who=await fetch(SUPABASE_URL+'/auth/v1/user',{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token}});if(who.ok){const profile=await who.json();userId=profile.id||userId}else userId='jeton refusé par Auth ('+who.status+')'}else userId='aucun jeton jury transmis'}
-    catch(checkError){userId='vérification Auth impossible'}
-    alert('ÉCHEC DU DÉPÔT — diagnostic à transmettre.\\nFichier / chemin : '+attemptedPath+'\\nIdentifiant du compte connecté : '+userId+'\\nErreur Supabase : '+e.message);
+    alert('ÉCHEC DU DÉPÔT DCE.\\n'+e.message);
   }
-}
-
-// Extraction de texte des pièces DCE stockées dans Supabase (aucune clé secrète côté navigateur).
-let dceExtractedText={};
-const dceScriptPromises={};
-function loadDceLibrary(name,url){
-  if(window[name])return Promise.resolve(window[name]);
-  if(!dceScriptPromises[name])dceScriptPromises[name]=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src=url;script.onload=()=>window[name]?resolve(window[name]):reject(new Error('Bibliothèque '+name+' indisponible'));script.onerror=()=>reject(new Error('Chargement impossible de '+name));document.head.appendChild(script);
-  });
-  return dceScriptPromises[name];
-}
-async function fetchDceBlob(item){
-  const encodedPath=item.path.split('/').map(encodeURIComponent).join('/');
-  const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
-  if(!signed||!signed.signedURL)throw new Error(item.name+' : Supabase n’a pas fourni de lien temporaire de lecture.');
-  const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
-  const response=await fetch(url);
-  if(!response.ok)throw new Error(item.name+' : téléchargement du lien temporaire refusé (HTTP '+response.status+').');
-  return response.blob();
-}
-async function extractDceText(item,blob){
-  const ext=item.name.split('.').pop().toLowerCase();
-  if(ext==='pdf'){
-    const pdfjs=await loadDceLibrary('pdfjsLib','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-    pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf=await pdfjs.getDocument({data:await blob.arrayBuffer()}).promise;let pages=[];
-    for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const content=await page.getTextContent();pages.push('[Page '+n+'] '+content.items.map(x=>x.str).join(' '))}
-    return pages.join('\\n').trim();
-  }
-  if(ext==='docx'){
-    const mammoth=await loadDceLibrary('mammoth','https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
-    return (await mammoth.extractRawText({arrayBuffer:await blob.arrayBuffer()})).value.trim();
-  }
-  if(['xlsx','xls','xlsm','xlsb','ods'].includes(ext)){
-    const XLSX=await loadDceLibrary('XLSX','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-    const book=XLSX.read(await blob.arrayBuffer(),{type:'array'});return book.SheetNames.map(n=>'[Feuille '+n+']\\n'+XLSX.utils.sheet_to_csv(book.Sheets[n])).join('\\n\\n');
-  }
-  if(['txt','csv'].includes(ext))return (await blob.text()).trim();
-  if(ext==='doc')throw new Error('format .doc ancien non pris en charge : convertir en .docx ou PDF');
-  if(ext==='zip')throw new Error('archive ZIP : extraire les documents puis les importer individuellement');
-  throw new Error('format non pris en charge pour extraction automatique');
-}
-async function extractDceDocuments(){
-  const files=currentDceFiles();if(!files.length){alert('Aucune pièce trouvée dans le dossier Supabase de ce marché.');return}
-  const button=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Extraire le contenu des pièces'));
-  if(button){button.disabled=true;button.textContent='Extraction en cours…'}
-  dceExtractedText={};const errors=[];let total=0;
-  try{
-    for(const item of files){
-      try{
-        const blob=await fetchDceBlob(item);const content=await extractDceText(item,blob);
-        if(content){const clipped=content.slice(0,60000);dceExtractedText[item.name]=clipped;total+=clipped.length}
-        else errors.push(item.name+' : aucun texte détecté (PDF éventuellement scanné).');
-      }catch(e){errors.push(e.message)}
-    }
-    buildIndividualPrompt();
-    const status=$('dce-extraction-status');
-    if(status)status.textContent=Object.keys(dceExtractedText).length+' pièce(s) exploitable(s), '+total.toLocaleString('fr-FR')+' caractères extraits.'+(errors.length?' Non extraites : '+errors.join(' | '):'');
-    alert(Object.keys(dceExtractedText).length+' pièce(s) analysables en texte. '+(errors.length?errors.length+' pièce(s) à vérifier.':'Toutes les pièces prises en charge ont été extraites.'));
-  }catch(e){alert('Extraction interrompue : '+e.message)}
-  finally{if(button){button.disabled=false;button.textContent='Extraire le contenu des pièces'}}
-}
-
-async function downloadDceFile(i){
-  const item=currentDceFiles()[i];if(!item)return;
-  try{
-    const blob=await fetchDceBlob(item);
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=item.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
-  }catch(e){alert('Téléchargement impossible depuis Supabase.\\n'+e.message)}
 }
 async function removeDceFile(i){
-  const item=currentDceFiles()[i];if(!item||!confirm('Supprimer définitivement le fichier « '+item.name+' » de ce marché ? Cette action est irréversible.'))return;
-  try{if(window.__ensureJurySession)await window.__ensureJurySession();await storageRequest('/object/'+SUPABASE_BUCKET,{method:'DELETE',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefixes:[item.path]})});await refreshDceFiles();const listed=currentDceFiles().map(f=>f.name).join(', ');$('analysis-docs').value=listed;saveIndividualAnalysisSilent();buildIndividualPrompt();alert('Fichier supprimé du dossier DCE.')}
-  catch(e){alert('Suppression impossible. Vérifiez les droits de stockage de l’espace jury.\\n'+e.message)}
+  const item=currentDceFiles()[i];
+  if(!item)return;
+  if(!isDceDemoUpload(item)){
+    alert('Cette pièce est permanente et protégée. Seuls les fichiers déposés dans le dossier de démonstration peuvent être supprimés.');
+    return;
+  }
+  if(!confirm('Supprimer définitivement le fichier « '+item.name+' » du dossier de démonstration ?'))return;
+  try{
+    if(window.__ensureJurySession)await window.__ensureJurySession();
+    await storageRequest('/object/'+SUPABASE_BUCKET,{
+      method:'DELETE',
+      headers:storageHeaders({'Content-Type':'application/json'}),
+      body:JSON.stringify({prefixes:[item.path]})
+    });
+    await refreshDceFiles();
+    const listed=currentDceFiles().map(f=>f.name).join(', ');
+    $('analysis-docs').value=listed;saveIndividualAnalysisSilent();buildIndividualPrompt();
+    alert('Fichier supprimé du dossier de démonstration.');
+  }catch(e){
+    alert('Suppression impossible. Vérifiez les droits de stockage de l’espace jury.\\n'+e.message);
+  }
 }
+
 function applyLeonDemoFallback(reason){
   const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
   if(market.key!=='case-leon-moussinac'||typeof LEON_DCE_REVIEW==='undefined')return false;
