@@ -1384,19 +1384,19 @@ renderInvoices=function(){
   const body=$('invoiceRows');if(!body)return;
   body.innerHTML=invoices.map((x,i)=>{
     const legacy=x.status&&!CHORUS_FINAL_STATUSES.includes(x.status)
-      ?'<option value="'+invoiceEsc(x.status)+'" selected disabled>'+invoiceEsc(x.status)+' (historique)</option>':'';
+      ?'<span class="muted" title="Valeur historique conservée, non sélectionnable">Ancien statut enregistré : '+invoiceEsc(x.status)+'</span>':'';
     return '<tr>'+
-      '<td><input value="'+invoiceEsc(x.number)+'" placeholder="N° facture" onchange="editInvoice('+i+',\'number\',this.value)"></td>'+
-      '<td><input value="'+invoiceEsc(x.period)+'" placeholder="Période / situation" onchange="editInvoice('+i+',\'period\',this.value)"></td>'+
-      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.ht)+'" onchange="editInvoice('+i+',\'ht\',this.value)"></td>'+
-      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.vat)+'" onchange="editInvoice('+i+',\'vat\',this.value)"></td>'+
-      '<td><input type="date" value="'+invoiceEsc(x.depositDate)+'" onchange="editInvoice('+i+',\'depositDate\',this.value)"></td>'+
-      '<td><select aria-label="Statut Chorus Pro" onchange="editInvoice('+i+',\'status\',this.value)">'+
-        '<option value="" '+(!x.status?'selected':'')+'>Sélectionner</option>'+legacy+
+      '<td><input value="'+invoiceEsc(x.number)+'" placeholder="N° facture" onchange="editInvoice('+i+',\\'number\\',this.value)"></td>'+
+      '<td><input value="'+invoiceEsc(x.period)+'" placeholder="Période / situation" onchange="editInvoice('+i+',\\'period\\',this.value)"></td>'+
+      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.ht)+'" onchange="editInvoice('+i+',\\'ht\\',this.value)"></td>'+
+      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.vat)+'" onchange="editInvoice('+i+',\\'vat\\',this.value)"></td>'+
+      '<td><input type="date" value="'+invoiceEsc(x.depositDate)+'" onchange="editInvoice('+i+',\\'depositDate\\',this.value)"></td>'+
+      '<td>'+legacy+'<select aria-label="Statut Chorus Pro" onchange="editInvoice('+i+',\\'status\\',this.value)">'+
+        '<option value="" '+(!x.status||!CHORUS_FINAL_STATUSES.includes(x.status)?'selected':'')+'>Sélectionner</option>'+
         CHORUS_FINAL_STATUSES.map(v=>'<option value="'+v+'" '+(x.status===v?'selected':'')+'>'+v+'</option>').join('')+
       '</select></td>'+
-      '<td><input type="date" value="'+invoiceEsc(x.paidDate)+'" onchange="editInvoice('+i+',\'paidDate\',this.value)"></td>'+
-      '<td><input value="'+invoiceEsc(x.reference)+'" placeholder="Référence / motif" onchange="editInvoice('+i+',\'reference\',this.value)"></td>'+
+      '<td><input type="date" value="'+invoiceEsc(x.paidDate)+'" onchange="editInvoice('+i+',\\'paidDate\\',this.value)"></td>'+
+      '<td><input value="'+invoiceEsc(x.reference)+'" placeholder="Référence / motif" onchange="editInvoice('+i+',\\'reference\\',this.value)"></td>'+
       '<td><button class="btn" onclick="removeInvoice('+i+')">Supprimer</button></td></tr>';
   }).join('');
 };
