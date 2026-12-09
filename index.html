@@ -445,7 +445,7 @@ async function listDceFolder(prefix,depth=0){
 }
 async function refreshDceFiles(){
   const marketKey=$('analysis-market')?.value||'';
-  const prefix='01_Marches/'+marketStorageFolder()+'/99_DEMONSTRATION_UPLOADS/';
+  const prefix='01_Marches/'+marketStorageFolder()+'/01_DCE/';
   dceRemoteFiles=await listDceFolder(prefix);
   if(marketKey){const all=dceFilesMetadata();all[marketKey]=dceRemoteFiles.map(file=>({name:file.name,path:file.path,size:file.size,type:file.type}));saveDceFilesMetadata(all)}
   renderDceFiles();
@@ -457,7 +457,7 @@ function renderDceFiles(){
 }
 async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
-  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/99_DEMONSTRATION_UPLOADS/';
+  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/';
   let attemptedPath=prefix;
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
