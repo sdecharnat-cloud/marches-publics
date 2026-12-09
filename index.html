@@ -626,7 +626,7 @@ function renderSubmissionChecklist(){
     const stat=evidence?'Disponible':'À ajouter';
     const attached=attachment
       ?'<span class="badge green">Fichier joint : '+escAttr(attachment.name)+'</span><br><button class="btn" type="button" onclick="downloadPieceFile('+index+')">Télécharger</button>'
-      :'<span class="muted">Aucun fichier final rattaché</span>';
+      +'<button class="btn" type="button" onclick="removePieceFile('+index+')">Retirer</button>' :'<span class="muted">Aucun fichier final rattaché</span>';
     return '<tr>'+
       '<td><b>'+escAttr(piece[1])+'</b><br><span class="muted">'+escAttr(piece[2])+'</span></td>'+
       '<td>'+escAttr(piece[0])+'</td>'+
