@@ -1630,8 +1630,8 @@ renderPlanning=function(){
   const subdocs=Object.values(subDocsMetadata()).flat().filter(d=>!d.validUntil).length;
   const saved=planningStates()[market.key]||{};
   const tasks=[
-    {id:'dce',date:new Date(),title:'Importer et contrôler le DCE',detail:dceFiles?'Pièces importées : '+dceFiles+'. Contrôler leur contenu et leur lisibilité.':'Importer le RC, CCTP, CCAP, acte d’engagement, BPU/DQE et plans.',owner:'Marchés + technique',automatic:dceFiles>0},
-    {id:'analysis',date:new Date(),title:'Rédiger la synthèse et relever les incohérences',detail:analysis.summary?'Synthèse enregistrée. Vérifier sa cohérence avec toutes les pièces.':'Compléter le besoin, les contraintes, les critères et les clauses du marché.',owner:'Marchés',automatic:!!analysis.summary},
+    {id:'dce',date:new Date(),title:'Importer et contrôler le DCE',detail:dceFiles?'Pièces importées : '+dceFiles+'. Contrôler leur contenu et leur lisibilité.':'Importer le RC, CCTP, CCAP, acte d’engagement, BPU/DQE et plans.',owner:'Marchés + technique'},
+    {id:'analysis',date:new Date(),title:'Rédiger la synthèse et relever les incohérences',detail:analysis.summary?'Synthèse enregistrée. Vérifier sa cohérence avec toutes les pièces.':'Compléter le besoin, les contraintes, les critères et les clauses du marché.',owner:'Marchés'},
     {id:'questions',date:dateForPlan(deadline,14),title:'Envoyer les questions à l’acheteur',detail:analysis.questions?'Questions préparées : renseigner la case une fois l’envoi réellement effectué.':'Préparer les questions sur les incohérences, plans, délais et chiffrage.',owner:'Marchés'},
     {id:'strategy',date:dateForPlan(deadline,10),title:'Valider la stratégie de candidature',detail:'Confirmer DUME ou formulaires, et décider si SAPOSE intervient. Pièces sous-traitant sans date : '+subdocs+'.',owner:'Direction + marchés'},
     {id:'documents',date:dateForPlan(deadline,7),title:'Réunir et vérifier les pièces de candidature',detail:'Contrôler les attestations, dates de validité, références, assurance, RIB et habilitation.',owner:'Administratif'},
