@@ -2346,7 +2346,7 @@ function renderCompanyCandidateComparison(){
     if(matches.length&&index>=0&&attached)action='<span class="badge blue">Déjà rattachée au pli</span>';
     else if(matches.length&&index>=0){
       const d=matches.find(x=>x.storagePath)||matches[0];
-      action='<button class="btn primary" type="button" onclick="copyCompanyDocumentToMarket(\\''+escAttr(d.id)+'\\',\\''+escAttr(key)+'\\','+index+')">Copier dans le dossier du marché</button>';
+      action='<span class="muted">Disponible dans le socle — joindre manuellement après contrôle</span>';
     }else if(matches.length&&index<0)action='<span class="muted">Rattachement manuel dans Contrôle & dépôt</span>';
     return '<tr><td><b>'+escAttr(line)+'</b></td><td>'+types+'</td><td>'+names+'</td><td>'+statuses+'</td><td>'+action+'</td></tr>';
   }).join('');
