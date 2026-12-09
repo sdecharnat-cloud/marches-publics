@@ -1438,55 +1438,58 @@ prepareIndividualAnalysis=function(){
 
 <script>
 
-/* FIX-RS7139-DCE-PROMPT-20261207 */
+/* FIX-PROMPT-DCE-GENERIQUE-20261209 */
 buildIndividualPrompt=function(){
   const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
   const key=$('analysis-market')?.value;
   const storedDceFiles=dceFilesMetadata();
   const sourceFiles=key&&Object.prototype.hasOwnProperty.call(storedDceFiles,key)?storedDceFiles[key]:currentDceFiles();
   const files=(sourceFiles||[]).filter(f=>f&&f.name&&!String(f.name).includes('.emptyFolderPlaceholder'));
-  const imported=files.map(f=>f.name).join('\n- ')||'Aucune pièce listée';
-  const extracted=Object.entries(dceExtractedText||{}).filter(([name,value])=>!String(name).includes('.emptyFolderPlaceholder')&&String(value||'').trim()).map(([name,value])=>'\n\n===== DOCUMENT : '+name+' =====\n'+value).join('');
-  const company='Entreprise candidate : Solsouple. Activités déclarées : '+($('co-activities')?.value||'non renseignées')+'. Documents entreprise disponibles : '+(typeof companyDocumentsSummary==='function'?companyDocumentsSummary():'non renseignés');
-  const subs=typeof subcontractorProfiles==='function'?subcontractorProfiles().map(x=>x.name+' | statut : '+x.status+' | périmètre : '+(x.scope||'non précisé')+' | références : '+(x.references||'non renseignées')+' | justificatifs : '+(x.documents||'non renseignés')).join('\n'):'Aucun profil disponible';
+  const imported=files.map(f=>'- '+f.name).join('\\n')||'- Aucun fichier répertorié dans le dossier du marché';
+  const extracted=Object.entries(dceExtractedText||{}).filter(([name,value])=>!String(name).includes('.emptyFolderPlaceholder')&&String(value||'').trim()).map(([name,value])=>'\\n\\n===== DOCUMENT : '+name+' =====\\n'+value).join('');
+  const companyName=$('co-name')?.value||'non renseignée';
+  const companyActivities=$('co-activities')?.value||'non renseignées';
+  const companyDocs=typeof companyDocumentsSummary==='function'?companyDocumentsSummary():'non renseignés';
+  const company='PROFIL DE L’ENTREPRISE CANDIDATE\\nNom : '+companyName+'\\nActivités déclarées : '+companyActivities+'\\nDocuments entreprise disponibles dans l’application : '+companyDocs;
+  const subs=typeof subcontractorProfiles==='function'?subcontractorProfiles().map(x=>x.name+' | statut : '+x.status+' | périmètre : '+(x.scope||'non précisé')+' | références : '+(x.references||'non renseignées')+' | justificatifs : '+(x.documents||'non renseignés')).join('\\n'):'Aucun profil de sous-traitant renseigné';
   const prompt=[
-'MISSION — ANALYSE DCE POUR LA CONSULTATION DE SOLSOUPLE',
-'Tu es un analyste expérimenté des marchés publics français, spécialisé dans les marchés de travaux et les sols souples. Tu aides à préparer une réponse et à constituer une preuve de travail conforme aux attendus RS7139, notamment Cr3 et Cr4.',
-'RÈGLES DE FIABILITÉ : analyse exclusivement les informations réellement présentes dans les documents transmis. N’invente jamais une clause, une date, un montant, une page, une exigence, une anomalie ou une réponse de l’acheteur. Si une information est absente ou illisible, écris « non indiqué dans les pièces fournies » ou « à vérifier ». Pour chaque constat, cite le nom exact du fichier, l’article/la rubrique et la page ou feuille si ces références existent dans l’extraction ; sinon écris « page non repérée dans l’extraction ». Distingue clairement FAIT ÉTABLI, INTERPRÉTATION, POINT À VÉRIFIER et QUESTION À POSER. Ne donne pas d’avis juridique définitif.',
-'RÈGLE DE CANDIDATURE IMPÉRATIVE : SOLSOUPLE est l’unique candidat et reste le titulaire/pilote. SAPOSE n’est jamais candidat autonome ni cotraitant. SAPOSE peut uniquement être proposée comme sous-traitant complémentaire, pour un périmètre précis, après vérification documentaire de ses compétences, références, assurances, moyens et disponibilités. Si ces preuves ne figurent pas dans les données, indique « justificatifs SAPOSE à vérifier » et ne présume pas de sa capacité. Ne propose pas SAPOSE par défaut.',
-'ATTENDUS DU RAPPORT — conserve exactement les rubriques suivantes :',
-'1. FICHE AAPC / CARACTÉRISTIQUES : acheteur, objet, lieu, lots, procédure, calendrier, estimation, critères et sous-critères d’attribution, modalités de remise. Pour chaque donnée, indique la source. Ne complète pas les données absentes par déduction.',
-'2. INVENTAIRE DU DCE : tableau ou liste des pièces annoncées, pièces effectivement reçues/exploitables, pièces manquantes, doublons, fichiers illisibles ou non exploitables. Compare au RC lorsque celui-ci est fourni. Ne considère pas un fichier technique de stockage comme une pièce du marché.',
-'3. SYNTHÈSE DU BESOIN ET DES CONTRAINTES : contexte, objet, périmètre, prestations, lieux, quantités, délais, contraintes d’accès/chantier, exigences techniques et livrables.',
-'4. ANALYSE PIÈCE PAR PIÈCE ET CROISEMENT DES CLAUSES : RC, AE, CCAP, CCTP, BPU, DQE, plans et annexes disponibles. Vérifie la cohérence entre pièces : délais, durée, reconduction, prix, révision, quantités, pénalités, garanties, assurances, visite, variantes, options, critères, modalités de dépôt, signature, sous-traitance et conditions d’exécution. N’affirme une contradiction que si deux passages précis la démontrent.',
-'5. ANOMALIES / INCOHÉRENCES / POINTS DE VIGILANCE : pour chaque entrée, donne un numéro, une qualification (anomalie avérée / ambiguïté / point de vigilance), une gravité (bloquante / majeure / modérée / faible), les références documentaires précises, le constat factuel, l’impact ou risque pour Solsouple et l’action recommandée. Si aucune anomalie n’est démontrée, dis-le explicitement et liste séparément les points à vérifier.',
-'6. QUESTIONS À POSER À L’ACHETEUR : questions courtes, neutres, numérotées et directement liées à un passage précis ou à une information manquante. Pour chaque question, indique le document/référence, le motif et l’enjeu. Ne transforme pas une simple préférence interne en question à l’acheteur. Si aucune question n’est justifiée, l’indiquer.',
-'7. EXIGENCES ADMINISTRATIVES ET CANDIDATURE : documents demandés au titre de la candidature et de l’offre, formulaires, attestations, assurances, capacités, signatures éventuelles, visite, conditions de sous-traitance. Distingue obligatoire, conditionnel et non exigé ; ne réclame pas systématiquement des pièces non demandées.',
-'8. CRITÈRES D’ATTRIBUTION ET STRATÉGIE DE RÉPONSE : critères/sous-critères et pondération uniquement s’ils sont écrits dans les pièces ; éléments de preuve attendus ; points de différenciation et risques de notation.',
-'9. RSE / ENVIRONNEMENT / INCLUSION-HANDICAP : relève uniquement les clauses et critères présents, les justificatifs exigés et les éléments absents à vérifier. Ne présume pas d’une obligation non écrite.',
-'10. ADÉQUATION DES CAPACITÉS ET SOUS-TRAITANCE : évalue d’abord les capacités propres de Solsouple au regard des exigences. SAPOSE uniquement en complément et sous-traitance, selon les preuves disponibles. Identifie le périmètre éventuellement sous-traitable, les justificatifs à obtenir et les risques.',
-'11. INFORMATIONS MANQUANTES / PLAN D’ACTION : action, responsable à désigner, échéance à déterminer à partir de la date limite réelle, dépendance et preuve attendue.',
-'12. CONCLUSION ET AVIS GO / GO SOUS RÉSERVES / NO GO / À INSTRUIRE : décision prudente, motivée par les exigences, capacités, risques, délais et pièces disponibles. Ne déclare pas une conformité acquise si elle n’a pas été vérifiée.',
-'FORMAT DES CHAMPS À RENSEIGNER :',
-'- Synthèse : rubriques 1 à 4, avec les exigences administratives, critères et clauses RSE repérés.',
-'- missing_information : pièces/données absentes et plan d’action.',
-'- subcontracting_recommendation : capacités Solsouple et éventuel périmètre SAPOSE en sous-traitance complémentaire uniquement.',
-'- go_no_go : décision prudente et justification concise.',
-'- Incohérences / points de vigilance : rubrique 5 avec les champs demandés pour chaque constat.',
-'- Questions à poser à l’acheteur : rubrique 6, avec référence et motif.',
-'- Le mail à l’acheteur doit reprendre uniquement les questions validées, sans révéler la stratégie interne ni la décision GO/NO GO.',
-'- Mentionne en tête si l’analyse est complète ou limitée par des pièces manquantes/extraction incomplète.',
-'CONTEXTE MARCHÉ :',
+'MISSION — ANALYSE GÉNÉRIQUE D’UN DOSSIER DE CONSULTATION DES ENTREPRISES (DCE)',
+'Tu es un analyste expérimenté de la commande publique française. Ta mission est d’analyser tout type de marché public et tout type de DCE, quel que soit le secteur d’activité, la nature des prestations (travaux, fournitures ou services), l’acheteur ou la procédure. Adapte ton analyse aux documents réellement transmis ; ne présume jamais qu’il s’agit d’un marché de travaux ou d’un secteur particulier.',
+'AVANT DE COMMENCER — VÉRIFICATION DES PIÈCES : vérifie d’abord les fichiers réellement joints à cette conversation. La liste des fichiers affichée ci-dessous indique seulement les documents présents dans l’espace de stockage de l’application : elle ne signifie pas qu’ils sont joints à ChatGPT ni que tu peux en lire le contenu. Si aucune pièce du DCE n’est jointe et qu’aucun contenu extrait exploitable n’est fourni, demande-moi de joindre les pièces du DCE avant toute analyse. Demande, selon les pièces prévues pour la consultation, le règlement de consultation (RC), l’acte d’engagement (AE), le CCAP ou document contractuel équivalent, le CCTP ou cahier des charges, les bordereaux de prix et détails quantitatifs (BPU, DQE, DPGF ou équivalents), les plans, annexes, avis de publicité et tout autre document utile. Ne suppose pas que toutes ces pièces existent pour chaque marché. Si seules certaines pièces sont jointes, commence par en dresser l’inventaire, indique les limites de l’analyse et identifie précisément les pièces complémentaires nécessaires. N’affirme jamais avoir consulté un fichier dont tu ne disposes pas.',
+'RÈGLES DE FIABILITÉ ET DE TRAÇABILITÉ : analyse exclusivement les informations réellement présentes dans les documents joints ou dans les extraits textuels fournis. N’invente jamais une clause, une date, un montant, une page, une exigence, une anomalie, une pondération ou une réponse de l’acheteur. Si une information est absente, illisible ou non vérifiable, écris « non indiqué dans les pièces fournies » ou « à vérifier ». Pour chaque constat, cite le nom exact du fichier, l’article ou la rubrique et la page, paragraphe ou feuille lorsque cette référence est disponible ; sinon précise « référence/page non repérée dans les éléments transmis ». Distingue clairement FAIT ÉTABLI, INTERPRÉTATION, POINT À VÉRIFIER et QUESTION À POSER. Ne donne pas d’avis juridique définitif.',
+'RÈGLES D’ANALYSE : adapte les contrôles à la nature et à l’objet du marché. N’applique une rubrique que lorsqu’elle est pertinente. Ne transforme pas une bonne pratique en obligation contractuelle. Ne qualifie une contradiction que si des passages précis de documents différents la démontrent. Distingue les pièces annoncées, les pièces effectivement jointes, les pièces exploitables et les pièces dont le contenu n’a pas pu être vérifié.',
+'ATTENDUS DU RAPPORT — conserve les rubriques suivantes et indique « non applicable » lorsqu’une rubrique ne concerne pas le marché :',
+'1. FICHE DE LA CONSULTATION / CARACTÉRISTIQUES : acheteur, référence, objet, lieu d’exécution, allotissement, procédure, calendrier, durée, reconduction, estimation si publiée, critères et sous-critères d’attribution, pondération, modalités de remise et coordonnées utiles. Pour chaque donnée, indique la source. Ne complète pas les données absentes par déduction.',
+'2. INVENTAIRE DU DCE : tableau des pièces annoncées (si une liste est fournie), pièces effectivement reçues et exploitables, pièces manquantes, doublons, versions différentes, fichiers illisibles ou non exploitables. Compare au RC ou à la liste des pièces lorsqu’ils sont disponibles. Ne considère pas un fichier technique de stockage comme une pièce du marché.',
+'3. SYNTHÈSE DU BESOIN ET DES CONTRAINTES : contexte, objet, périmètre, prestations ou fournitures attendues, lieux, quantités, calendrier, contraintes opérationnelles, exigences fonctionnelles et techniques, niveaux de service et livrables.',
+'4. ANALYSE PIÈCE PAR PIÈCE ET CROISEMENT DES CLAUSES : examine chaque document effectivement transmis selon sa nature. Vérifie la cohérence entre les pièces disponibles : périmètre, délais, durée, prix, quantités, révision, paiement, pénalités, garanties, assurances, visite, variantes, options, critères, modalités de dépôt, signature, sous-traitance, conditions d’exécution et obligations des parties. N’invente pas de pièce absente et n’affirme une contradiction que si deux passages précis la démontrent.',
+'5. ANOMALIES / INCOHÉRENCES / POINTS DE VIGILANCE : pour chaque entrée, donne un numéro, une qualification (anomalie avérée / ambiguïté / point de vigilance), une gravité (bloquante / majeure / modérée / faible), les références documentaires précises, le constat factuel, l’impact ou le risque pour l’entreprise candidate et l’action recommandée. Si aucune anomalie n’est démontrée, dis-le explicitement et liste séparément les points à vérifier.',
+'6. QUESTIONS À POSER À L’ACHETEUR : questions courtes, neutres, numérotées et directement liées à un passage précis ou à une information manquante. Pour chaque question, indique le document/référence, le motif et l’enjeu. Ne transforme pas une préférence interne en question à l’acheteur. Si aucune question n’est justifiée, indique-le.',
+'7. EXIGENCES ADMINISTRATIVES ET CANDIDATURE : documents demandés au titre de la candidature et de l’offre, formulaires, attestations, assurances, capacités, signatures éventuelles, visite, conditions de groupement et de sous-traitance. Distingue obligatoire, conditionnel et non exigé ; ne réclame pas systématiquement des pièces qui ne sont pas demandées.',
+'8. CRITÈRES D’ATTRIBUTION ET STRATÉGIE DE RÉPONSE : critères, sous-critères et pondération uniquement s’ils sont écrits dans les pièces ; éléments de preuve ou livrables attendus ; points de différenciation possibles et risques de notation. Ne présente pas une recommandation comme un critère officiel.',
+'9. RSE / ENVIRONNEMENT / INCLUSION : relève uniquement les clauses, critères et engagements présents dans les pièces, les justificatifs exigés et les éléments absents à vérifier. Ne présume pas d’une obligation non écrite.',
+'10. ADÉQUATION DES CAPACITÉS ET SOUS-TRAITANCE : compare les exigences du marché aux capacités et justificatifs réellement disponibles pour l’entreprise candidate. Évalue les éventuels besoins de cotraitance ou de sous-traitance uniquement si cela est pertinent et documenté. Identifie les périmètres concernés, les justificatifs à obtenir et les risques. Ne présume jamais de la capacité d’une entreprise ou d’un sous-traitant sur la seule base de son nom.',
+'11. INFORMATIONS MANQUANTES / PLAN D’ACTION : présente les actions à mener, le responsable à désigner, l’échéance calculée à partir de la date limite réelle lorsqu’elle est connue, les dépendances et la preuve ou le livrable attendu. Signale les échéances impossibles à déterminer.',
+'12. CONCLUSION ET AVIS : propose, à titre d’aide à la décision, une conclusion GO / GO SOUS RÉSERVES / NO GO / À INSTRUIRE, motivée par les exigences, les capacités documentées, les risques, les délais et les pièces disponibles. La décision finale appartient à l’entreprise. Ne déclare pas une conformité acquise si elle n’a pas été vérifiée.',
+'FORMAT DES ÉLÉMENTS À RESTITUER :',
+'- Synthèse : rubriques 1 à 4.',
+'- missing_information : pièces et données absentes, limites de l’analyse et plan d’action.',
+'- subcontracting_recommendation : analyse des besoins éventuels de cotraitance ou sous-traitance, uniquement si pertinente au regard des pièces et des capacités documentées.',
+'- go_no_go : conclusion prudente et justification concise.',
+'- Incohérences / points de vigilance : rubrique 5 avec tous les champs demandés pour chaque constat.',
+'- Questions à poser à l’acheteur : rubrique 6, avec référence documentaire et motif.',
+'- Projet de mail à l’acheteur : reprendre uniquement les questions pertinentes et validées ; ne révéler ni stratégie interne, ni analyse de risques confidentielle, ni avis GO/NO GO.',
+'- Mentionne en tête si l’analyse est complète ou limitée par des pièces manquantes, illisibles ou une extraction incomplète.',
+'CONTEXTE DU MARCHÉ SÉLECTIONNÉ DANS L’APPLICATION (informations indicatives à vérifier dans les pièces) :',
 'Référence : '+(market.reference||'non renseignée'),
 'Objet : '+(market.object||'non renseigné'),
 'Acheteur : '+(market.buyer||'non renseigné'),
 'Date limite : '+(market.deadline||'non renseignée'),
-'Pièces annoncées / décrites dans l’application : '+($('analysis-docs')?.value||'non renseignées'),
-'Fichiers DCE disponibles :\n- '+imported,
+'Fichiers répertoriés dans le dossier de stockage de ce marché (à joindre à la conversation pour qu’ils puissent être analysés) :\\n'+imported,
 company,
-'PROFIL SAPOSE DISPONIBLE :\n'+subs,
-'CONTENU TEXTUEL EXTRAIT DES PIÈCES :'+(extracted||'\nAucun contenu textuel extrait. Ne produis pas d’analyse documentaire tant que l’extraction n’est pas effectuée.')
-  ].join('\n\n');
+'PROFILS DE SOUS-TRAITANTS / PARTENAIRES RENSEIGNÉS DANS L’APPLICATION (informations à vérifier, ne pas présumer de leur capacité) :\\n'+subs,
+'CONTENU TEXTUEL EXTRAIT DES PIÈCES :'+(extracted||'\\nAucun contenu textuel extrait n’est actuellement intégré au prompt. Cela n’empêche pas l’analyse si les fichiers correspondants sont réellement joints à la conversation. Si aucun fichier n’est joint, demande leur transmission avant de commencer.')
+  ].join('\\n\\n');
   const target=$('individualPrompt');if(target)target.textContent=prompt;
 };
 
