@@ -457,11 +457,16 @@ function dceFileExtension(name){
 }
 function renderDceFiles(){
   const body=$('analysisDceFileRows');if(!body)return;const files=currentDceFiles();
-  body.innerHTML=files.length?files.map((f,i)=>'<tr><td><b title="'+escAttr(f.name)+'" style="display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word">'+escAttr(f.name)+'</b></td><td>'+escAttr(dceFileExtension(f.name))+'</td><td>'+readableSize(f.size||0)+'</td><td><button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button> <button class="btn" type="button" onclick="removeDceFile('+i+')" title="Supprimer ce fichier de Supabase">Supprimer</button></td></tr>').join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
+  body.innerHTML=files.length?files.map((f,i)=>{
+    const deletable=String(f.path||'').includes('/99_DEMONSTRATION_UPLOADS/');
+    const action='<button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button> '+
+      (deletable?'<button class="btn" type="button" onclick="removeDceFile('+i+')" title="Supprimer ce dépôt de démonstration">Supprimer</button>':'<span class="muted">Pièce permanente protégée</span>');
+    return '<tr><td><b title="'+escAttr(f.name)+'" style="display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word">'+escAttr(f.name)+'</b></td><td>'+escAttr(dceFileExtension(f.name))+'</td><td>'+readableSize(f.size||0)+'</td><td>'+action+'</td></tr>';
+  }).join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
 }
 async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
-  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/';
+  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/99_DEMONSTRATION_UPLOADS/';
   let attemptedPath=prefix;
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
@@ -2215,9 +2220,9 @@ renderChecks();
 </script>
 \n
 <script>
-/* Le compte jury peut ajouter et consulter les pièces du marché, mais ne peut pas les supprimer. */
-const juryDeleteBlocked=()=>alert('La suppression des fichiers partagés est désactivée pour le compte jury. Contactez l’administrateur du stockage si un fichier doit être retiré.');
-removeDceFile=async function(){juryDeleteBlocked()};
+/* Le compte jury peut supprimer uniquement les fichiers qu'il a déposés dans 01_DCE/99_DEMONSTRATION_UPLOADS/.
+   Les pièces permanentes et les autres documents partagés restent protégés par les politiques Supabase. */
+const juryDeleteBlocked=()=>alert('La suppression des fichiers permanents est désactivée pour le compte jury. Seuls vos dépôts de démonstration peuvent être supprimés.');
 removeDepositProof=async function(){juryDeleteBlocked()};
 removeSubmissionFile=async function(){juryDeleteBlocked()};
 removePieceFile=async function(){juryDeleteBlocked()};
