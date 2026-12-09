@@ -454,7 +454,7 @@ function renderDceFiles(){
 }
 async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
-  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/99_DEMONSTRATION_UPLOADS/';
+  const key=marketStorageFolder();const prefix='01_Marches/'+key+'/01_DCE/';
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
     for(const file of files){
