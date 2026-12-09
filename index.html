@@ -2035,6 +2035,34 @@ removeDepositProof=async function(){juryDeleteBlocked()};
 removeSubmissionFile=async function(){juryDeleteBlocked()};
 removePieceFile=async function(){juryDeleteBlocked()};
 removeFollowupMailWord=async function(){juryDeleteBlocked()};
+/* Les pièces jointes de la checklist doivent être partagées comme les autres fichiers du pli. */
+attachPieceFile=async function(index){
+  const key=currentSubmissionKey(),input=$('submission-piece-file-'+index),file=input?.files[0];
+  if(!key||!file){alert('Sélectionnez le fichier final de cette pièce.');return}
+  const all=pieceAttachmentMetadata(),id='piece-'+key+'-'+index+'-'+Date.now(),storagePath=submissionSharedPath(key,id,file.name);
+  try{
+    await uploadSharedFile(file,storagePath);
+    const db=await submissionDb(),tx=db.transaction('files','readwrite');
+    tx.objectStore('files').put({id,blob:file,name:file.name});
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+    all[key]=all[key]||{};
+    all[key][index]={id,name:file.name,size:file.size,storagePath,marketKey:key};
+    savePieceAttachmentMetadata(all);
+    const requirements=submissionRequirements(),state=submissionState(key);
+    state.items[index]=state.items[index]||{};state.items[index].ready=true;
+    requirements[key]=state;saveSubmissionRequirements(requirements);
+    renderSubmissionChecklist();renderTrackedMarkets();improveDashboard();
+  }catch(e){alert('Enregistrement de la pièce dans le Drive partagé impossible : '+e.message)}
+};
+downloadPieceFile=async function(index){
+  const key=currentSubmissionKey(),item=attachmentForPiece(key,index);if(!item)return;
+  try{
+    if(item.storagePath){await downloadSharedFile(item.storagePath,item.name);return}
+    const db=await submissionDb(),req=db.transaction('files','readonly').objectStore('files').get(item.id);
+    req.onsuccess=()=>{if(!req.result){alert('Ancien fichier local indisponible sur cet ordinateur. Réimportez-le pour le partager avec le jury.');return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  }catch(e){alert('Lecture de la pièce impossible : '+e.message)}
+};
 /* Le tableau de bord final remplace le HTML initial : réinsérer explicitement l'accès au Drive Supabase. */
 const dashboardBeforeSharedDriveButton=improveDashboard;
 improveDashboard=function(){
