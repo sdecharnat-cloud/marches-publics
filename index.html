@@ -73,7 +73,7 @@ function stateBadge(v){let c=v==='Prêt'?'green':v==='Sans objet'?'gray':v==='En
 function renderDocs(){$('docRows').innerHTML=docs.map((d,i)=>'<tr><td><b>'+d[0]+'</b></td><td>'+d[1]+'</td><td><select onchange="docs['+i+'][2]=this.value;persist()"><option '+(d[2]==='Prêt'?'selected':'')+'>Prêt</option><option '+(d[2]==='En préparation'?'selected':'')+'>En préparation</option><option '+(d[2]==='À compléter'?'selected':'')+'>À compléter</option><option '+(d[2]==='À contrôler'?'selected':'')+'>À contrôler</option><option '+(d[2]==='À vérifier'?'selected':'')+'>À vérifier</option><option '+(d[2]==='Sans objet'?'selected':'')+'>Sans objet</option></select><br>'+stateBadge(d[2])+'</td><td>'+d[3]+'</td><td>'+d[4]+'</td></tr>').join('')}
 function renderChecks(){$('checks').innerHTML=checks.map((x,i)=>'<div class="check"><input id="c'+i+'" type="checkbox" onchange="persist()"><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div></div>').join('')}
 function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.p===id));window.scrollTo({top:0,behavior:'smooth'})}
-document.querySelectorAll('.nav button').forEach(x=>x.onclick=()=>go(x.dataset.p));
+document.querySelectorAll('.nav button').forEach(x=>x.onclick=()=>{if(x.dataset.p==='drive'){window.open('drive.html','_blank','noopener');return;}go(x.dataset.p)});
 function decisionChange(){let v=$('decision').value;$('decisionText').innerHTML=v.startsWith('Go')?'<b>Décision recommandée : Go.</b><br>Le besoin correspond au profil, sous réserve de confirmer les capacités et références.':v==='À analyser'?'<b>Décision en attente.</b><br>Terminer les vérifications DCE, financières et de capacité.':'<b>Décision : No Go.</b><br>Documenter le motif pour ajuster les prochains profils de veille.';persist()}
 function copy(id,msg){navigator.clipboard.writeText($(id).innerText||$(id).value).then(()=>alert(msg)).catch(()=>alert('Copie impossible : sélectionnez le texte manuellement.'))}
 function score(){let n=checks.filter((_,i)=>$('c'+i).checked).length;$('score').className='alert '+(n===checks.length?'ok':'');$('score').innerHTML='<b>État du contrôle : '+n+' / '+checks.length+'.</b><br>'+(n===checks.length?'Tous les points sont cochés. Procéder au dépôt selon le calendrier.':'Les points non cochés restent à traiter avant le dépôt.');persist()}
@@ -2059,10 +2059,7 @@ async function browseSharedDrive(prefix){
   }catch(e){list.textContent='Accès au stockage impossible : '+e.message+'. Vérifiez les droits de lecture du compte jury sur le bucket partagé.'}
 }
 function openSharedDrive(){
-  const panel=document.getElementById('shared-drive-browser');
-  if(!panel)return;
-  go('drive');
-  browseSharedDrive('');
+  window.open('drive.html','_blank','noopener');
 }
 </script>
 
