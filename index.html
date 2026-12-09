@@ -451,9 +451,13 @@ async function refreshDceFiles(){
   renderDceFiles();
   return dceRemoteFiles;
 }
+function dceFileExtension(name){
+  const match=String(name||'').trim().match(/\\.([^.]+)$/);
+  return match?match[1].toLowerCase():'—';
+}
 function renderDceFiles(){
   const body=$('analysisDceFileRows');if(!body)return;const files=currentDceFiles();
-  body.innerHTML=files.length?files.map((f,i)=>'<tr><td><b title="'+escAttr(f.name)+'" style="display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word">'+escAttr(f.name)+'</b></td><td>'+escAttr(f.type||'Document')+'</td><td>'+readableSize(f.size||0)+'</td><td><button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button></td></tr>').join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
+  body.innerHTML=files.length?files.map((f,i)=>'<tr><td><b title="'+escAttr(f.name)+'" style="display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word">'+escAttr(f.name)+'</b></td><td>'+escAttr(dceFileExtension(f.name))+'</td><td>'+readableSize(f.size||0)+'</td><td><button class="btn" type="button" onclick="downloadDceFile('+i+')">Télécharger</button></td></tr>').join(''):'<tr><td colspan="4" class="muted">Aucune pièce DCE enregistrée dans Supabase pour ce marché.</td></tr>';
 }
 async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
@@ -462,7 +466,7 @@ async function addDceFiles(){
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
     for(const file of files){
-      const name=safeStorageName(file.name);const path=prefix+name;attemptedPath=path;
+      const name=String(file.name||'document');const path=prefix+name;attemptedPath=path;
       const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}),body:file});
       if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error(name+' — '+response.status+' '+detail)}
     }
