@@ -600,106 +600,7 @@ function copyBuyerEmail(){var t='Objet : '+$('buyer-email-subject').value+String
 function improveDceAnalysisUi(){const prompt=$('individualPrompt');const card=prompt?.parentElement;const actions=card?.querySelector(':scope > .actions');if(actions&&!actions.querySelector('[onclick="extractDceDocuments()"]'))actions.insertAdjacentHTML('afterbegin','<button class="btn teal" type="button" onclick="extractDceDocuments()">Extraire le contenu des pièces</button>');if(prompt&&!$('dce-extraction-status'))prompt.insertAdjacentHTML('beforebegin','<p id="dce-extraction-status" class="report-note">Les pièces sont stockées dans Supabase. Extraction automatique : PDF avec couche texte, DOCX, XLS/XLSX/XLSM/XLSB/ODS, CSV et TXT. Les PDF scannés et images nécessitent une OCR non intégrée ; les anciens fichiers .doc doivent être convertis en DOCX ou PDF ; décompressez les archives ZIP avant import.</p>');const input=$('analysis-dce-files');if(input){input.accept='.pdf,.doc,.docx,.xls,.xlsx,.xlsm,.xlsb,.ods,.zip,.png,.jpg,.jpeg';const zone=input.closest('.card');if(zone)zone.className='dce-upload'}if(actions&&!actions.querySelector('[onclick="exportIndividualWord()"]'))actions.insertAdjacentHTML('beforeend','<button class="btn" type="button" onclick="exportIndividualWord()">Exporter le rapport Word</button>');if(actions&&!actions.querySelector('[onclick="buildBuyerEmail()"]'))actions.insertAdjacentHTML('beforeend','<button class="btn" type="button" onclick="buildBuyerEmail()">Préparer le mail à l’acheteur</button>');if(prompt&&!$('buyer-email-panel'))prompt.insertAdjacentHTML('beforebegin','<div id="buyer-email-panel" class="card" hidden><h4>Projet de mail à l’acheteur</h4><label>Objet</label><input id="buyer-email-subject"><label>Message</label><textarea id="buyer-email-body" rows="9"></textarea><div class="actions"><button class="btn" type="button" onclick="copyBuyerEmail()">Copier le mail</button></div></div>');if(prompt&&!prompt.previousElementSibling?.classList.contains('report-note'))prompt.insertAdjacentHTML('beforebegin','<p class="report-note">Le rapport reprend le marché, les pièces importées, les incohérences, les questions et les contrôles réglementaires. À relire avant envoi.</p>')}
 function wordEscape(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
 function exportIndividualWord(){const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};const files=currentDceFiles().map(f=>'<li>'+wordEscape(f.name)+'</li>').join('')||'<li>Aucune pièce importée</li>';const legal='Contrôles de cohérence à mener au regard du Code de la commande publique : principes de liberté d’accès, égalité de traitement et transparence ; définition du besoin ; conditions d’exécution ; critères d’attribution, leur lien avec l’objet du marché et leur publicité. Cette grille est une aide à la revue et ne constitue pas un avis juridique.';const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:38px;line-height:1.45}h1{font-size:22pt;color:#163c60;margin:0 0 6px}h2{font-size:14pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:5px;margin-top:26px}p,li{font-size:10.5pt}table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid #d7e2ea;padding:8px;vertical-align:top}th{background:#163c60;color:#fff;text-align:left}.muted{color:#637588}</style></head><body><h1>Analyse DCE '+wordEscape(market.reference||'')+'</h1><p class="muted">Marché : '+wordEscape(market.object||'')+'<br>Acheteur : '+wordEscape(market.buyer||'')+'<br>Date limite : '+wordEscape(market.deadline||'')+'</p><h2>Pièces DCE importées</h2><ul>'+files+'</ul><h2>Synthèse du besoin et contraintes</h2><p>'+wordEscape($('analysis-summary').value||'À compléter')+'</p><h2>Incohérences et points de vigilance</h2><p>'+wordEscape($('analysis-issues').value||'Aucun constat saisi')+'</p><h2>Questions à poser à l acheteur</h2><p>'+wordEscape($('analysis-questions').value||'Aucune question saisie')+'</p><h2>Contrôles réglementaires</h2><p>'+legal+'</p><h2>Conclusion de revue</h2><p>À compléter après analyse des pièces. Vérifier les exigences du règlement de consultation avant dépôt.</p>
-<script>
-/* COMPANY-SOCLЕ-SIMPLE-SYNC-20261209
-   Synchronise l'inventaire du socle entreprise depuis Supabase.
-   Le contenu des fichiers n'est pas analysé automatiquement : la lecture pour ChatGPT reste manuelle. */
-function companyTypeFromStoragePath(path){
-  const folder=String(path||'').split('/')[1]||'';
-  const map={
-    '01_Presentation_entreprise':'Présentation de l’entreprise',
-    '02_References_clients':'Références travaux',
-    '03_KBIS':'Kbis',
-    '04_RIB':'RIB',
-    '05_Attestation_URSSAF':'Attestation URSSAF',
-    '06_Attestation_fiscale':'Attestation fiscale',
-    '07_Compte_resultat':'Compte de résultat',
-    '08_Assurance':'Assurance responsabilité civile',
-    '09_Memoire_technique_Base':'Mémoire technique type',
-    '10_Sous_traitant':'Justificatifs sous-traitant',
-    '11_DUME_Generique':'DUME générique',
-    '12_Autres_pieces':'Autre'
-  };
-  return map[folder]||'Autre';
-}
-async function refreshCompanyDocumentsFromStorage(){
-  try{
-    const files=await listDceFolder('00_Socle_Entreprise/');
-    const docs=companyDocumentMetadata();
-    let added=0;
-    for(const file of files){
-      const path=String(file.path||'');
-      if(!path||!path.startsWith('00_Socle_Entreprise/'))continue;
-      const exists=docs.some(d=>d.storagePath===path);
-      if(exists)continue;
-      docs.push({
-        id:'supabase-'+btoa(unescape(encodeURIComponent(path))).replace(/[^a-zA-Z0-9]/g,'').slice(0,48),
-        type:companyTypeFromStoragePath(path),
-        reference:'',
-        validUntil:'',
-        name:file.name||path.split('/').pop(),
-        addedAt:'',
-        storagePath:path,
-        size:Number(file.size||0),
-        source:'Supabase'
-      });
-      added++;
-    }
-    if(added)saveCompanyDocumentMetadata(docs);
-    renderCompanyDocuments();
-    if(typeof renderCompanyCandidateComparison==='function')renderCompanyCandidateComparison();
-    if(typeof updateCompanyPrompt==='function')updateCompanyPrompt();
-    return {total:docs.length,added};
-  }catch(error){
-    console.warn('Inventaire du socle entreprise Supabase non actualisé :',error);
-    renderCompanyDocuments();
-    return {error:error.message};
-  }
-}
-/* La comparaison des pièces demandées est placée directement sur la fiche entreprise. */
-function placeCompanyComparisonOnProfile(){
-  const panel=$('company-candidate-comparison');
-  const profile=$('company');
-  if(!panel||!profile)return;
-  const docsCard=profile.querySelector('#companyDocsRows')?.closest('.card');
-  if(docsCard)docsCard.insertAdjacentElement('afterend',panel);
-  else profile.appendChild(panel);
-  const heading=panel.querySelector('h3');
-  if(heading)heading.textContent='Comparatif des pièces exigées par le marché';
-  const description=panel.querySelector('p');
-  if(description)description.textContent='Le comparatif rapproche les exigences de candidature relevées dans le RC des fichiers présents dans le socle entreprise Supabase (00_Socle_Entreprise). Les fichiers restent stockés dans le socle. Leur contenu, leur validité et leur conformité doivent être vérifiés manuellement avant dépôt.';
-  const note=panel.querySelector('.report-note:last-child');
-  if(note)note.textContent='Aucun fichier n’est automatiquement copié dans le dossier du marché. Après vérification, joignez manuellement les pièces utiles au dossier de candidature et à ChatGPT pour l’analyse.';
-  renderCompanyCandidateComparison();
-}
-/* Pour cette version simplifiée, la comparaison signale la disponibilité sans copier les fichiers. */
-const renderCompanyCandidateComparisonSimple=renderCompanyCandidateComparison;
-renderCompanyCandidateComparison=function(){
-  renderCompanyCandidateComparisonSimple();
-  const rows=$('company-review-rows');
-  if(!rows)return;
-  rows.querySelectorAll('button').forEach(button=>{
-    const tr=button.closest('tr');
-    if(tr){
-      const action=tr.lastElementChild;
-      if(action)action.textContent='Disponible dans le socle — joindre manuellement après contrôle';
-    }
-  });
-};
-const addCompanyDocumentBeforeStorageRefresh=addCompanyDocument;
-addCompanyDocument=async function(){
-  await addCompanyDocumentBeforeStorageRefresh();
-  await refreshCompanyDocumentsFromStorage();
-  placeCompanyComparisonOnProfile();
-};
-const saveCompanyProfileBeforeRefresh=saveCompanyProfile;
-saveCompanyProfile=function(){
-  saveCompanyProfileBeforeRefresh();
-  refreshCompanyDocumentsFromStorage();
-};
-placeCompanyComparisonOnProfile();
-refreshCompanyDocumentsFromStorage().then(()=>placeCompanyComparisonOnProfile());
-</script>
+
 
 </body></html>';const blob=new Blob(['\ufeff'+html],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const originalBuildIndividualPrompt=buildIndividualPrompt;buildIndividualPrompt=function(){originalBuildIndividualPrompt();const prompt=$('individualPrompt');if(prompt)prompt.innerText+='\\n\\nCADRE DE CONTRÔLE - CODE DE LA COMMANDE PUBLIQUE : examine les documents au regard des principes de liberté d’accès, égalité de traitement et transparence, de la définition du besoin, des conditions d’exécution et des critères d’attribution. Cite un article uniquement s’il est pertinent et vérifiable, signale toute réserve et ne présente pas cette analyse comme un avis juridique.'}
@@ -2565,6 +2466,106 @@ addCompanyDocument=async function(){await addCompanyDocumentWithInventory();buil
 const saveMarketRequirementListWithComparison=saveMarketRequirementList;
 saveMarketRequirementList=function(){saveMarketRequirementListWithComparison();renderCompanyCandidateComparison();};
 buildIndividualPrompt();
+</script>
+<script>
+/* COMPANY-SOCLЕ-SIMPLE-SYNC-20261209
+   Synchronise l'inventaire du socle entreprise depuis Supabase.
+   Le contenu des fichiers n'est pas analysé automatiquement : la lecture pour ChatGPT reste manuelle. */
+function companyTypeFromStoragePath(path){
+  const folder=String(path||'').split('/')[1]||'';
+  const map={
+    '01_Presentation_entreprise':'Présentation de l’entreprise',
+    '02_References_clients':'Références travaux',
+    '03_KBIS':'Kbis',
+    '04_RIB':'RIB',
+    '05_Attestation_URSSAF':'Attestation URSSAF',
+    '06_Attestation_fiscale':'Attestation fiscale',
+    '07_Compte_resultat':'Compte de résultat',
+    '08_Assurance':'Assurance responsabilité civile',
+    '09_Memoire_technique_Base':'Mémoire technique type',
+    '10_Sous_traitant':'Justificatifs sous-traitant',
+    '11_DUME_Generique':'DUME générique',
+    '12_Autres_pieces':'Autre'
+  };
+  return map[folder]||'Autre';
+}
+async function refreshCompanyDocumentsFromStorage(){
+  try{
+    const files=await listDceFolder('00_Socle_Entreprise/');
+    const docs=companyDocumentMetadata();
+    let added=0;
+    for(const file of files){
+      const path=String(file.path||'');
+      if(!path||!path.startsWith('00_Socle_Entreprise/'))continue;
+      const exists=docs.some(d=>d.storagePath===path);
+      if(exists)continue;
+      docs.push({
+        id:'supabase-'+btoa(unescape(encodeURIComponent(path))).replace(/[^a-zA-Z0-9]/g,'').slice(0,48),
+        type:companyTypeFromStoragePath(path),
+        reference:'',
+        validUntil:'',
+        name:file.name||path.split('/').pop(),
+        addedAt:'',
+        storagePath:path,
+        size:Number(file.size||0),
+        source:'Supabase'
+      });
+      added++;
+    }
+    if(added)saveCompanyDocumentMetadata(docs);
+    renderCompanyDocuments();
+    if(typeof renderCompanyCandidateComparison==='function')renderCompanyCandidateComparison();
+    if(typeof updateCompanyPrompt==='function')updateCompanyPrompt();
+    return {total:docs.length,added};
+  }catch(error){
+    console.warn('Inventaire du socle entreprise Supabase non actualisé :',error);
+    renderCompanyDocuments();
+    return {error:error.message};
+  }
+}
+/* La comparaison des pièces demandées est placée directement sur la fiche entreprise. */
+function placeCompanyComparisonOnProfile(){
+  const panel=$('company-candidate-comparison');
+  const profile=$('company');
+  if(!panel||!profile)return;
+  const docsCard=profile.querySelector('#companyDocsRows')?.closest('.card');
+  if(docsCard)docsCard.insertAdjacentElement('afterend',panel);
+  else profile.appendChild(panel);
+  const heading=panel.querySelector('h3');
+  if(heading)heading.textContent='Comparatif des pièces exigées par le marché';
+  const description=panel.querySelector('p');
+  if(description)description.textContent='Le comparatif rapproche les exigences de candidature relevées dans le RC des fichiers présents dans le socle entreprise Supabase (00_Socle_Entreprise). Les fichiers restent stockés dans le socle. Leur contenu, leur validité et leur conformité doivent être vérifiés manuellement avant dépôt.';
+  const note=panel.querySelector('.report-note:last-child');
+  if(note)note.textContent='Aucun fichier n’est automatiquement copié dans le dossier du marché. Après vérification, joignez manuellement les pièces utiles au dossier de candidature et à ChatGPT pour l’analyse.';
+  renderCompanyCandidateComparison();
+}
+/* Pour cette version simplifiée, la comparaison signale la disponibilité sans copier les fichiers. */
+const renderCompanyCandidateComparisonSimple=renderCompanyCandidateComparison;
+renderCompanyCandidateComparison=function(){
+  renderCompanyCandidateComparisonSimple();
+  const rows=$('company-review-rows');
+  if(!rows)return;
+  rows.querySelectorAll('button').forEach(button=>{
+    const tr=button.closest('tr');
+    if(tr){
+      const action=tr.lastElementChild;
+      if(action)action.textContent='Disponible dans le socle — joindre manuellement après contrôle';
+    }
+  });
+};
+const addCompanyDocumentBeforeStorageRefresh=addCompanyDocument;
+addCompanyDocument=async function(){
+  await addCompanyDocumentBeforeStorageRefresh();
+  await refreshCompanyDocumentsFromStorage();
+  placeCompanyComparisonOnProfile();
+};
+const saveCompanyProfileBeforeRefresh=saveCompanyProfile;
+saveCompanyProfile=function(){
+  saveCompanyProfileBeforeRefresh();
+  refreshCompanyDocumentsFromStorage();
+};
+placeCompanyComparisonOnProfile();
+refreshCompanyDocumentsFromStorage().then(()=>placeCompanyComparisonOnProfile());
 </script>
 </body>
 </html>
