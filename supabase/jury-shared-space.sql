@@ -124,7 +124,7 @@ create policy "jury_demo_storage_guard_update"
     or (left(name, length('00_Socle_Entreprise/')) = '00_Socle_Entreprise/' or left(name, length('01_Marches/LEON_MOUSSINAC/')) = '01_Marches/LEON_MOUSSINAC/')
   );
 
--- Aucun remplacement ni suppression n'est autorisé pour le compte jury.
+-- Le jury ne peut ni remplacer les pièces permanentes, ni supprimer les fichiers existants.
 create policy "jury_demo_storage_guard_no_update"
   on storage.objects
   as restrictive
@@ -138,6 +138,18 @@ create policy "jury_demo_storage_guard_no_update"
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
   );
 
+-- Exception strictement limitée aux fichiers déposés par le jury dans son sous-dossier dédié.
+create policy "jury_demo_storage_delete_uploads"
+  on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'solsouple'
+    and left(name, length('01_Marches/LEON_MOUSSINAC/01_DCE/99_DEMONSTRATION_UPLOADS/')) = '01_Marches/LEON_MOUSSINAC/01_DCE/99_DEMONSTRATION_UPLOADS/'
+    and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+  );
+
+-- Garde-fou : même si une autre politique permissive existe, le jury ne peut supprimer
+-- aucun fichier hors de son sous-dossier de dépôts de démonstration.
 create policy "jury_demo_storage_guard_delete"
   on storage.objects
   as restrictive
@@ -145,6 +157,7 @@ create policy "jury_demo_storage_guard_delete"
   using (
     bucket_id <> 'solsouple'
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+    or left(name, length('01_Marches/LEON_MOUSSINAC/01_DCE/99_DEMONSTRATION_UPLOADS/')) = '01_Marches/LEON_MOUSSINAC/01_DCE/99_DEMONSTRATION_UPLOADS/'
   );
 
 
