@@ -452,7 +452,7 @@ async function refreshDceFiles(){
   return dceRemoteFiles;
 }
 function dceFileExtension(name){
-  const match=String(name||'').trim().match(/\\.([^.]+)$/);
+  const match=String(name||'').trim().match(/\.([^.]+)$/);
   return match?match[1].toLowerCase():'—';
 }
 function renderDceFiles(){
