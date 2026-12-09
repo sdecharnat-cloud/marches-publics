@@ -1,34 +1,75 @@
-# Audit technique — marches-publics
+# Audit technique et recette jury — application marchés publics
 
-Date : 7 décembre 2026  
-Branche : `ameliorations-leon-moussinac`  
-Fichier audité : `index.html`
+Date de mise à jour : 9 décembre 2026  
+Branche auditée : `ameliorations-leon-moussinac`  
+Fichier principal : `index.html`  
+Référentiel : RS7139, 7 compétences et 13 sous-critères Cr1 à Cr13.
 
-## Conclusion
+## Portée et limites
 
-La version actuellement présente sur la branche ne doit pas encore être considérée comme une application fiable ni comme une base prête à enrichir sans réparation préalable. Le fichier contient des fragments de consignes de copier-coller et des blocs de code incomplets ou incohérents. La priorité est de restaurer un HTML/JavaScript exécutable, puis de compléter les parcours métier.
+Cet audit est une revue statique du code et des documents du dépôt. Le contrôle GitHub Actions vérifie la syntaxe des scripts et la présence de certains composants. Il ne prouve pas le fonctionnement dans un navigateur, l'accès réel à Supabase, la bonne extraction de chaque format ni le fonctionnement avec deux postes.
 
-## Constats vérifiés dans le code
+Ne pas présenter les éléments marqués « test réel requis » comme validés avant leur recette.
 
-1. **Contenu éditorial injecté dans le JavaScript** : le fichier contient des lignes telles que « Utilisez le code avec précaution », « Étape 3 : Coller le Bloc 2 », des consignes GitHub et des délimiteurs Markdown ```javascript. Ces éléments ne sont pas du code de l'application et rendent le script invalide lorsqu'ils se trouvent dans le bloc JavaScript.
-2. **Recherche BOAMP — régression par rapport à V12** : dans V12, la fonction `searchBoampMarkets()` appelle bien l'endpoint `https://www.boamp.fr/api/explore/v2.1/catalog/datasets/boamp/records?limit=100`, lit `data.results`, filtre les avis sur les mots-clés métier et conserve les marchés déjà suivis sans écraser leurs statuts/actions. Dans la version actuelle de `marches-publics`, cet appel a été remplacé par `fetch('boamp.fr')`, qui est invalide. Il faut rétablir l'endpoint V12 et conserver sa logique de dédoublonnage et de mise à jour.
-3. **DCE** : les données de synthèse, anomalies, questions et pièces exigées sont stockées dans `localStorage`. Les fichiers importés sont enregistrés sous forme de métadonnées (nom et taille) uniquement ; leur contenu binaire n'est pas conservé.
-4. **Suivi des marchés** : la base de marchés est enregistrée dans `localStorage`. Le tableau de bord ne reprend que les statuts « En cours de traitement » et « À qualifier » ; les autres situations et étapes du cycle ne sont pas représentées.
-5. **Rétroplanning** : les jalons affichés sont essentiellement statiques et préremplis, notamment pour le cas Léon Moussinac. Ils ne constituent pas encore un planning piloté par les dates et actions réellement saisies.
-6. **Contrôle et dépôt** : la checklist comporte des cases précochées par défaut et ne distingue pas suffisamment « prêt à déposer », « dépôt effectué » et « preuve de dépôt enregistrée ». Les documents de la bibliothèque sont actuellement des métadonnées d'exemple.
-7. **Facturation** : le registre Chorus Pro repose sur `localStorage` et contient une facture d'exemple. Il n'est pas relié à un dossier de marché ni à un suivi détaillé des dates de paiement. Les libellés de statuts doivent être revus selon la terminologie convenue avec l'utilisatrice ; ne pas réintroduire « À recycler » ni « À corriger ».
-8. **Fiche entreprise** : la fonction `saveCompanyFromForm` contient des accès erronés à plusieurs champs (par exemple `('co-siret').value` au lieu de sélectionner l'élément DOM). Les identifiants de champs doivent être vérifiés avant correction.
-9. **Données d'exemple** : le code embarque une entreprise, des références, des marchés et des factures d'exemple. Ces données ne doivent pas être confondues avec les données réelles d'une entreprise utilisatrice.
+## Corrections réalisées le 9 décembre
 
-## Ordre de correction proposé
+- Le parcours de suivi distingue l'instruction, les questions envoyées, la réception et la complétude des réponses, l'analyse, puis la décision interne de Solsouple.
+- L'ancien statut « Prêt à déposer » est ramené à un statut neutre ; il ne vaut plus décision positive.
+- La décision « Décision de candidater – préparation du pli » est bloquée tant que le statut précédent n'est pas « Décision Solsouple à formaliser » ou « Aucune question à adresser – analyse finalisée », puis demande une confirmation explicite.
+- Le compteur du tableau de bord est libellé « Marchés en instruction » et le suivi est présenté comme administratif, sans présumer d'une candidature.
+- Le prompt DCE utilise la clé du marché sélectionné ; une référence de variable non définie a été corrigée.
+- Le bouton « Lancer l'analyse » prépare désormais le prompt visible et n'appelle pas d'API IA payante.
+- Le courrier de questions à l'acheteur et l'analyse DCE peuvent être exportés au format Word compatible.
+- La matrice de coordination Cr9 a été ajoutée au rétroplanning : intervenant, rôle, dates, contrôle, statut, preuve et commentaire. Elle est incluse dans la synchronisation partagée.
+- Le rétroplanning précise les dépendances et marges, notamment l'attente de toutes les réponses de l'acheteur avant la formalisation d'une décision positive.
+- Les politiques Storage du compte jury ont été alignées sur les chemins réellement utilisés :
+  - `01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/`
+  - `02_Entreprise/Solsouple/`
+  - `03_Sous-traitants/`
+- La documentation indique explicitement que le SQL doit être réexécuté dans Supabase. Il n'est pas considéré comme appliqué tant que cette opération n'a pas été faite.
 
-1. Nettoyer les fragments Markdown et les instructions de collage du fichier, puis vérifier la syntaxe et le chargement de l'application.
-2. Vérifier tous les formulaires, boutons, identifiants DOM et fonctions appelées.
-3. Mettre en place un modèle de données unique par marché : suivi provisoire, questions acheteur et historique, décision GO/NO GO/report, rétroplanning, dossier de réponse, dépôt et preuve.
-4. Relier le tableau de bord aux données réelles des modules, sans double saisie.
-5. Relier les factures à un marché et suivre dépôt, statut retourné, rejet/suspension, échéance et paiement, sans prétendre à une intégration API Chorus Pro inexistante.
-6. Tester les parcours de bout en bout sur la branche avant toute proposition de fusion dans `main`.
+## Matrice RS7139 — état de couverture
 
-## Limites de cet audit
+| Critère | Couverture dans l'application | Reste à démontrer |
+|---|---|---|
+| Cr1 — Profils de veille | Profils BOAMP / AW Solutions, recherches manuelles et accès plateformes visibles. | Captures ou preuves des filtres et alertes réellement configurés sur les plateformes ; tester la recherche BOAMP en direct. |
+| Cr2 — Pertinence des avis | Registre des opportunités, statuts, actions et notes. | Motiver explicitement les avis retenus et écartés au regard de l'activité, des capacités, de la zone, du montant et du calendrier. |
+| Cr3 — Analyse AAPC | Informations de l'avis présentes dans le dossier et rubriques prévues dans le prompt. | Compléter une fiche AAPC sourcée avec article/rubrique/page et contrôle humain. |
+| Cr4 — Analyse DCE | Import, extraction, prompt visible, synthèse, anomalies, questions, export Word et courrier acheteur. | Tester PDF, DOCX et XLSX ; vérifier les sources et pages citées ; relire humainement les constats et le rapport exporté. |
+| Cr5 — Pièces de candidature | Matrice de pièces, sélection par marché, pièces disponibles et fichiers rattachés. | Vérifier chaque exigence au regard du RC réel et distinguer obligatoire, conditionnel et non demandé. |
+| Cr6 — Dossier dématérialisé | Bibliothèque, classement par marché, stockage Supabase et téléchargements prévus. | Exécuter le SQL, tester lecture/téléchargement et synchronisation depuis deux postes ; contrôler versions et accessibilité. |
+| Cr7 — Formalisme de candidature | Choix DUME ou DC1/DC2 et checklist rattachée au marché. | Justifier le choix au regard du RC et contrôler que seules les pièces requises sont sélectionnées. |
+| Cr8 — Forme de candidature | Solsouple est le candidat principal ; SAPOSE est prévue uniquement comme sous-traitant complémentaire. | Formaliser dans le dossier pourquoi le candidat seul / la sous-traitance est retenu et distinguer ce choix du groupement. |
+| Cr9 — Coordination | Matrice ajoutée au rétroplanning avec intervenant, responsabilité, demande, échéance, réception, contrôle et preuve. | Renseigner les contributions réellement prévues pour le cas et vérifier la synchronisation entre deux postes. |
+| Cr10 — Rétroplanning | Jalons calculés depuis la date limite, responsables, cases d'avancement, dépendances et marges affichées. | Vérifier les dates réelles du RC, la date limite des questions, les délais fournisseurs et la marge de dépôt. |
+| Cr11 — Dépôt électronique | Plateforme, date/heure, fichiers finaux, accusé et preuve de dépôt. | Faire un dépôt de démonstration ou une simulation clairement identifiée, puis contrôler l'accusé et son archivage. |
+| Cr12 — Conformité | Checklist de contrôle, exigences du marché, anomalies et actions de correction. | Renforcer la traçabilité source/article/page, contrôleur, date, résultat, correction et preuve pour chaque contrôle. |
+| Cr13 — Chorus Pro | Registre de factures, recherche/suivi manuel, lien Chorus Pro et statuts de cycle de vie. | Tester la procédure de dépôt et de recherche dans Chorus Pro avec des données de démonstration ; vérifier le statut exact retourné. |
 
-Cet audit est une lecture statique du fichier GitHub et une comparaison ciblée avec le fichier V12 conservé dans les sources de travail. Le code V12 contient bien l'endpoint BOAMP ci-dessus. Aucun test navigateur réel ni test réseau de l'API n'a encore été exécuté. Les fonctions ne doivent donc pas être qualifiées de « validées » tant que ces tests n'ont pas été réalisés.
+## Sécurité et espace jury Supabase
+
+Le bucket existant `solsouple` doit rester privé. L'accès du compte jury est restreint aux trois préfixes listés plus haut. L'explorateur intégré permet la navigation et le téléchargement ; il ne propose pas de suppression ni de modification de fichiers.
+
+### Actions impératives avant validation
+
+1. Réexécuter `supabase/jury-shared-space.sql` dans SQL Editor du projet Supabase existant.
+2. Vérifier que le compte jury peut se connecter.
+3. Depuis le premier poste : ouvrir l'explorateur, parcourir les dossiers autorisés, télécharger un DCE et une preuve.
+4. Depuis un second poste : vérifier que les métadonnées, analyses, échéances, coordination, pièces et factures sont identiques.
+5. Tester une nouvelle pièce, son téléchargement depuis le second poste et la persistance après reconnexion.
+6. Vérifier les droits : aucun accès aux autres dossiers du bucket et aucune suppression par le compte jury.
+7. Répéter le parcours complet sur le cas Léon Moussinac.
+
+## Ordre conseillé pour la répétition jury
+
+1. Veilles & opportunités : montrer un profil, les critères et la qualification d'un avis.
+2. Analyse DCE : sélectionner Léon Moussinac, parcourir les pièces, lancer l'extraction, montrer le prompt, les anomalies, les questions et l'export Word.
+3. Questions acheteur : montrer le courrier, enregistrer l'envoi et attendre les réponses ; ne pas afficher de décision de candidature positive avant leur réception et leur analyse.
+4. Organisation : montrer la matrice Cr9 et le rétroplanning Cr10.
+5. Fiche entreprise et sous-traitants : vérifier les capacités et pièces de Solsouple / SAPOSE.
+6. Contrôle & dépôt : montrer la matrice des pièces, les contrôles, le pli et la preuve.
+7. Chorus Pro : montrer les champs, le lien et la procédure de recherche/suivi d'une facture.
+
+## Réserve de validation
+
+La réussite de GitHub Actions ne vaut pas recette fonctionnelle. Tant que les tests Supabase, les deux postes et le parcours complet ne sont pas exécutés, l'application reste « techniquement contrôlée, recette jury en attente ».
