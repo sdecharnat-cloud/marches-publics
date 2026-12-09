@@ -265,7 +265,7 @@ function addMarketSearchPanel(){
   $('veille').append(card);renderMarketBase();
 }
 addMarketSearchPanel();
-function companyDocumentMetadata(){let local=[];try{local=JSON.parse(localStorage.getItem('solsouple-company-documents')||'[]')}catch(e){}const all=[...(window.companyRemoteDocuments||[]),...local];const seen=new Set();return all.filter(d=>{const key=d.storagePath||d.id;if(seen.has(key))return false;seen.add(key);return true})}
+function companyDocumentMetadata(){let local=[];try{local=JSON.parse(localStorage.getItem('solsouple-company-documents')||'[]')}catch(e){}const merged=new Map();[...(window.companyRemoteDocuments||[]),...local].forEach(d=>{const key=d.storagePath||d.id;merged.set(key,{...(merged.get(key)||{}),...d})});return [...merged.values()]}
 function saveCompanyDocumentMetadata(items){localStorage.setItem('solsouple-company-documents',JSON.stringify(items))}
 function documentDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('solsouple-company-files',1);req.onupgradeneeded=()=>req.result.createObjectStore('files',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function documentStatus(date){if(!date)return ['Date de validité manquante','rose'];const days=Math.ceil((new Date(date+'T23:59:59')-new Date())/86400000);if(days<0)return ['Expirée','rose'];if(days<=30)return ['Expire dans '+days+' j','amber'];return ['Valide jusqu’au '+new Date(date+'T12:00:00').toLocaleDateString('fr-FR'),'green']}
