@@ -600,220 +600,7 @@ function copyBuyerEmail(){var t='Objet : '+$('buyer-email-subject').value+String
 function improveDceAnalysisUi(){const prompt=$('individualPrompt');const card=prompt?.parentElement;const actions=card?.querySelector(':scope > .actions');if(actions&&!actions.querySelector('[onclick="extractDceDocuments()"]'))actions.insertAdjacentHTML('afterbegin','<button class="btn teal" type="button" onclick="extractDceDocuments()">Extraire le contenu des pièces</button>');if(prompt&&!$('dce-extraction-status'))prompt.insertAdjacentHTML('beforebegin','<p id="dce-extraction-status" class="report-note">Les pièces sont stockées dans Supabase. Extraction automatique : PDF avec couche texte, DOCX, XLS/XLSX/XLSM/XLSB/ODS, CSV et TXT. Les PDF scannés et images nécessitent une OCR non intégrée ; les anciens fichiers .doc doivent être convertis en DOCX ou PDF ; décompressez les archives ZIP avant import.</p>');const input=$('analysis-dce-files');if(input){input.accept='.pdf,.doc,.docx,.xls,.xlsx,.xlsm,.xlsb,.ods,.zip,.png,.jpg,.jpeg';const zone=input.closest('.card');if(zone)zone.className='dce-upload'}if(actions&&!actions.querySelector('[onclick="exportIndividualWord()"]'))actions.insertAdjacentHTML('beforeend','<button class="btn" type="button" onclick="exportIndividualWord()">Exporter le rapport Word</button>');if(actions&&!actions.querySelector('[onclick="buildBuyerEmail()"]'))actions.insertAdjacentHTML('beforeend','<button class="btn" type="button" onclick="buildBuyerEmail()">Préparer le mail à l’acheteur</button>');if(prompt&&!$('buyer-email-panel'))prompt.insertAdjacentHTML('beforebegin','<div id="buyer-email-panel" class="card" hidden><h4>Projet de mail à l’acheteur</h4><label>Objet</label><input id="buyer-email-subject"><label>Message</label><textarea id="buyer-email-body" rows="9"></textarea><div class="actions"><button class="btn" type="button" onclick="copyBuyerEmail()">Copier le mail</button></div></div>');if(prompt&&!prompt.previousElementSibling?.classList.contains('report-note'))prompt.insertAdjacentHTML('beforebegin','<p class="report-note">Le rapport reprend le marché, les pièces importées, les incohérences, les questions et les contrôles réglementaires. À relire avant envoi.</p>')}
 function wordEscape(value){return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
 function exportIndividualWord(){const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};const files=currentDceFiles().map(f=>'<li>'+wordEscape(f.name)+'</li>').join('')||'<li>Aucune pièce importée</li>';const legal='Contrôles de cohérence à mener au regard du Code de la commande publique : principes de liberté d’accès, égalité de traitement et transparence ; définition du besoin ; conditions d’exécution ; critères d’attribution, leur lien avec l’objet du marché et leur publicité. Cette grille est une aide à la revue et ne constitue pas un avis juridique.';const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:38px;line-height:1.45}h1{font-size:22pt;color:#163c60;margin:0 0 6px}h2{font-size:14pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:5px;margin-top:26px}p,li{font-size:10.5pt}table{border-collapse:collapse;width:100%;font-size:10pt}td,th{border:1px solid #d7e2ea;padding:8px;vertical-align:top}th{background:#163c60;color:#fff;text-align:left}.muted{color:#637588}</style></head><body><h1>Analyse DCE '+wordEscape(market.reference||'')+'</h1><p class="muted">Marché : '+wordEscape(market.object||'')+'<br>Acheteur : '+wordEscape(market.buyer||'')+'<br>Date limite : '+wordEscape(market.deadline||'')+'</p><h2>Pièces DCE importées</h2><ul>'+files+'</ul><h2>Synthèse du besoin et contraintes</h2><p>'+wordEscape($('analysis-summary').value||'À compléter')+'</p><h2>Incohérences et points de vigilance</h2><p>'+wordEscape($('analysis-issues').value||'Aucun constat saisi')+'</p><h2>Questions à poser à l acheteur</h2><p>'+wordEscape($('analysis-questions').value||'Aucune question saisie')+'</p><h2>Contrôles réglementaires</h2><p>'+legal+'</p><h2>Conclusion de revue</h2><p>À compléter après analyse des pièces. Vérifier les exigences du règlement de consultation avant dépôt.</p>
-<script>
-/* COMPANY-SOCLE-DCE-CANDIDATURE-LINK-20261209 */
-/* Le référentiel permanent reste dans 00_Socle_Entreprise.
-   La matrice compare les exigences réellement relevées dans le RC aux métadonnées des pièces.
-   Le contenu d'un fichier n'est jamais réputé lu du seul fait de son stockage dans Supabase. */
-function companyReviewNormalize(value){
-  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-}
-function companyReviewAliases(requirement){
-  const n=companyReviewNormalize(requirement);
-  const groups=[
-    {keys:['dume'],aliases:['dume']},
-    {keys:['dc1'],aliases:['dc1']},
-    {keys:['dc2'],aliases:['dc2']},
-    {keys:['kbis','immatriculation','extrait registre'],aliases:['kbis','immatriculation','extrait registre']},
-    {keys:['attestation fiscale','fiscal'],aliases:['attestation fiscale','fiscale']},
-    {keys:['urssaf','social'],aliases:['urssaf','attestation sociale']},
-    {keys:['assurance','responsabilite civile'],aliases:['assurance','responsabilite civile','rc professionnelle']},
-    {keys:['rib','releve identite bancaire'],aliases:['rib','releve identite bancaire']},
-    {keys:['chiffre affaires','capacite financiere','capacites financieres','comptes annuels','bilan'],aliases:['chiffre affaires','compte resultat','comptes annuels','bilan','liasse fiscale','capacite financiere']},
-    {keys:['reference','bonne execution','experience similaire'],aliases:['reference','bonne execution','experience similaire','attestation travaux']},
-    {keys:['presentation entreprise','moyens humains','moyens materiels','capacite technique'],aliases:['presentation entreprise','moyens humains','moyens materiels','capacite technique']},
-    {keys:['qualification','certificat','certification'],aliases:['qualification','certificat','certification']},
-    {keys:['memoire technique'],aliases:['memoire technique']}
-  ];
-  const found=groups.find(g=>g.keys.some(k=>n.includes(k)));
-  return found?found.aliases:[];
-}
-function companyDocumentsMatchingRequirement(requirement){
-  const aliases=companyReviewAliases(requirement);
-  if(!aliases.length)return [];
-  return companyDocumentMetadata().filter(doc=>{
-    const hay=companyReviewNormalize([doc.type,doc.name,doc.reference].join(' '));
-    return aliases.some(alias=>hay.includes(companyReviewNormalize(alias)));
-  });
-}
-function companyReviewStatus(doc){
-  if(!doc.validUntil)return {label:'Date non renseignée — contrôle requis',cls:'amber'};
-  const days=Math.ceil((new Date(doc.validUntil+'T23:59:59')-new Date())/86400000);
-  if(days<0)return {label:'Échéance dépassée',cls:'rose'};
-  if(days<=30)return {label:'Expire dans '+days+' jour(s)',cls:'amber'};
-  return {label:'Échéance future : '+new Date(doc.validUntil+'T12:00:00').toLocaleDateString('fr-FR'),cls:'green'};
-}
-function companyCanonicalPieceIndex(requirement){
-  const n=companyReviewNormalize(requirement);
-  const aliases=companyReviewAliases(requirement);
-  if(!aliases.length)return -1;
-  return requiredPieces.findIndex(piece=>{
-    const p=companyReviewNormalize(piece[1]);
-    return p===n || aliases.some(alias=>p.includes(companyReviewNormalize(alias))||companyReviewNormalize(alias).includes(p));
-  });
-}
-function companyCandidateRequirementLines(key){
-  const analysis=marketAnalyses()[key]||{};
-  const state=submissionState(key);
-  const raw=String(analysis.requiredPieces||state.dceReq||'').trim();
-  if(!raw)return [];
-  return raw.split(/\r?\n|;/).map(line=>line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(Boolean);
-}
-function addCompanyCandidateComparison(){
-  const page=$('candidature');
-  if(!page||$('company-candidate-comparison'))return;
-  const panel=document.createElement('div');
-  panel.id='company-candidate-comparison';
-  panel.className='card';
-  panel.style.marginTop='14px';
-  panel.innerHTML='<h3>Comparaison des exigences du RC avec le socle entreprise</h3>'+
-    '<p class="muted">Sélectionnez le marché. La liste des exigences doit provenir du RC ou de l’analyse DCE. Les pièces permanentes sont conservées dans 00_Socle_Entreprise ; seules les pièces utiles au marché sont copiées dans son dossier. Une pièce disponible n’est pas automatiquement déclarée conforme.</p>'+
-    '<div class="grid"><div><label>Marché à contrôler</label><select id="company-review-market" onchange="renderCompanyCandidateComparison()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="go(\\'dce\\')">Compléter les pièces exigées dans Analyse DCE</button></div></div>'+
-    '<div id="company-review-summary" class="report-note"></div>'+
-    '<div class="table"><table><thead><tr><th>Exigence relevée dans le RC</th><th>Pièce du socle entreprise</th><th>Fichier disponible</th><th>Validité / contrôle</th><th>Action</th></tr></thead><tbody id="company-review-rows"></tbody></table></div>'+
-    '<p class="report-note">Le bouton « Copier dans le dossier du marché » crée une copie de travail dans le dossier du marché. L’original du socle entreprise n’est ni déplacé ni supprimé. La copie reste « À contrôler » jusqu’à validation humaine.</p>';
-  const first=page.querySelector('.card');
-  if(first)first.insertAdjacentElement('afterend',panel);else page.appendChild(panel);
-  const select=$('company-review-market');
-  select.innerHTML=marketBase().map(m=>'<option value="'+escAttr(m.key)+'">'+escAttr((m.reference||m.key)+' — '+(m.object||''))+'</option>').join('');
-  const active=$('analysis-market')?.value;
-  if(active)select.value=active;
-  renderCompanyCandidateComparison();
-}
-function renderCompanyCandidateComparison(){
-  const select=$('company-review-market'),target=$('company-review-rows'),summary=$('company-review-summary');
-  if(!select||!target)return;
-  const key=select.value,lines=companyCandidateRequirementLines(key),docs=companyDocumentMetadata();
-  if(!lines.length){
-    if(summary)summary.innerHTML='<span class="badge amber">Liste à compléter</span> Aucune liste explicite de pièces exigées n’est enregistrée pour ce marché. Relevez les pièces dans le RC puis renseignez-les dans « Analyse DCE ». La matrice générique de la fiche entreprise n’est pas une liste d’obligations.';
-    target.innerHTML='<tr><td colspan="5" class="muted">En attente de la liste des pièces réellement demandées par le RC.</td></tr>';
-    return;
-  }
-  let available=0,missing=0,expired=0;
-  target.innerHTML=lines.map(line=>{
-    const matches=companyDocumentsMatchingRequirement(line);
-    const index=companyCanonicalPieceIndex(line);
-    const attached=index>=0?attachmentForPiece(key,index):null;
-    if(matches.length)available++;else missing++;
-    const names=matches.length?matches.map(d=>escAttr(d.name)).join('<br>'):'<span class="badge rose">Aucune pièce correspondante</span>';
-    const types=matches.length?matches.map(d=>escAttr(d.type)).join('<br>'):'—';
-    const statuses=matches.map(d=>{const s=companyReviewStatus(d);if(s.cls==='rose')expired++;return '<span class="badge '+s.cls+'">'+escAttr(s.label)+'</span>'}).join('<br>')||'—';
-    let action='À joindre manuellement après vérification';
-    if(matches.length&&index>=0&&attached)action='<span class="badge blue">Déjà rattachée au pli</span>';
-    else if(matches.length&&index>=0){
-      const d=matches.find(x=>x.storagePath)||matches[0];
-      action='<button class="btn primary" type="button" onclick="copyCompanyDocumentToMarket(\\''+escAttr(d.id)+'\\',\\''+escAttr(key)+'\\','+index+')">Copier dans le dossier du marché</button>';
-    }else if(matches.length&&index<0)action='<span class="muted">Rattachement manuel dans Contrôle & dépôt</span>';
-    return '<tr><td><b>'+escAttr(line)+'</b></td><td>'+types+'</td><td>'+names+'</td><td>'+statuses+'</td><td>'+action+'</td></tr>';
-  }).join('');
-  if(summary)summary.innerHTML='<b>'+lines.length+'</b> exigence(s) relevée(s) dans la liste RC · <span class="badge green">'+available+' avec pièce(s) correspondante(s)</span> · <span class="badge rose">'+missing+' sans pièce correspondante</span> · <span class="badge amber">'+expired+' échéance(s) dépassée(s)</span>. La correspondance est indicative et doit être vérifiée.';
-}
-async function readCompanySharedBlob(path){
-  if(!path)throw new Error('Le chemin du fichier dans le stockage partagé est absent.');
-  if(window.__ensureJurySession)await window.__ensureJurySession();
-  const encoded=path.split('/').map(encodeURIComponent).join('/');
-  const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encoded,{
-    method:'POST',
-    headers:storageHeaders({'Content-Type':'application/json'}),
-    body:JSON.stringify({expiresIn:300})
-  });
-  if(!signed||!signed.signedURL)throw new Error('Lien temporaire de lecture indisponible.');
-  const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
-  const response=await fetch(url);
-  if(!response.ok)throw new Error('Lecture du document refusée (HTTP '+response.status+').');
-  const blob=await response.blob();
-  if(!blob.size)throw new Error('Le document source est vide.');
-  return blob;
-}
-async function copyCompanyDocumentToMarket(documentId,marketKey,pieceIndex){
-  const doc=companyDocumentMetadata().find(item=>item.id===documentId);
-  if(!doc)return;
-  if(attachmentForPiece(marketKey,pieceIndex)){
-    alert('Une pièce est déjà rattachée à cette exigence pour ce marché. Retirez-la ou vérifiez-la avant de la remplacer.');
-    return;
-  }
-  const market=marketBase().find(item=>item.key===marketKey)||{};
-  if(!confirm('Copier « '+doc.name+' » depuis le socle entreprise vers le dossier du marché « '+(market.reference||marketKey)+' » ? L’original restera dans 00_Socle_Entreprise.'))return;
-  try{
-    let blob;
-    if(doc.storagePath)blob=await readCompanySharedBlob(doc.storagePath);
-    else{
-      const db=await documentDb();
-      const request=db.transaction('files','readonly').objectStore('files').get(doc.id);
-      const record=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
-      if(!record||!record.blob)throw new Error('Fichier source absent du stockage partagé et de ce navigateur. Réimportez-le dans le socle entreprise.');
-      blob=record.blob;
-    }
-    const id='piece-socle-'+marketKey+'-'+pieceIndex+'-'+Date.now();
-    const storagePath=submissionSharedPath(marketKey,id,doc.name);
-    await uploadSharedFile(blob,storagePath);
-    const all=pieceAttachmentMetadata();all[marketKey]=all[marketKey]||{};
-    all[marketKey][pieceIndex]={id,name:doc.name,size:blob.size,storagePath,marketKey,sourceCompanyDocumentId:doc.id};
-    savePieceAttachmentMetadata(all);
-    const requirements=submissionRequirements(),state=submissionState(marketKey);
-    state.items[pieceIndex]=state.items[pieceIndex]||{};
-    state.items[pieceIndex].ready=false;
-    state.items[pieceIndex].required=true;
-    requirements[marketKey]=state;saveSubmissionRequirements(requirements);
-    if($('submission-market'))$('submission-market').value=marketKey;
-    if(typeof renderSubmissionPage==='function')renderSubmissionPage();
-    renderCompanyCandidateComparison();
-    if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
-    if(typeof improveDashboard==='function')improveDashboard();
-    alert('Copie enregistrée dans le dossier du marché. Le document reste à contrôler avant de le déclarer prêt au dépôt.');
-  }catch(error){
-    alert('Copie impossible : '+error.message);
-  }
-}
-const buildPromptBeforeCompanyInventory=buildIndividualPrompt;
-buildIndividualPrompt=function(){
-  buildPromptBeforeCompanyInventory();
-  const target=$('individualPrompt');
-  if(!target)return;
-  const c=typeof companyValues==='function'?companyValues():{};
-  const docs=companyDocumentMetadata();
-  const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
-  const inventory=docs.length?docs.map(d=>{
-    const status=companyReviewStatus(d);
-    return '- Type : '+d.type+' | fichier : '+d.name+' | référence/commentaire : '+(d.reference||'non renseigné')+' | validité : '+(d.validUntil||'non renseignée')+' | statut indicatif : '+status.label;
-  }).join('\n'):'Aucune pièce entreprise enregistrée dans le référentiel.';
-  const dceFiles=(typeof currentDceFiles==='function'?currentDceFiles():[]).map(f=>f.name).join(', ')||'Aucune pièce DCE répertoriée dans l’application.';
-  const context=[
-    'PROFIL ENTREPRISE ET RÉFÉRENTIEL DOCUMENTAIRE — CONTEXTE À PRENDRE EN COMPTE',
-    'Raison sociale : '+(c['co-name']||'non renseignée')+' ; forme : '+(c['co-legal']||'non renseignée')+' ; SIRET : '+(c['co-siret']||'non renseigné')+' ; siège : '+(c['co-city']||'non renseigné'),
-    'Zone d’intervention : '+(c['co-area']||'non renseignée'),
-    'Activités et savoir-faire déclarés : '+(c['co-activities']||'non renseignés'),
-    'CPV et mots-clés déclarés : '+(c['co-cpv']||'non renseignés'),
-    'Références et capacités déclarées : '+(c['co-references']||'non renseignées'),
-    'Assurances, qualifications et labels déclarés : '+(c['co-certifications']||'non renseignés'),
-    'Limites et points de vigilance déclarés : '+(c['co-limits']||'non renseignés'),
-    'Marché sélectionné dans l’application (informations indicatives à vérifier dans les pièces) : '+(market.reference||'référence non renseignée')+' | '+(market.object||'objet non renseigné')+' | acheteur : '+(market.buyer||'non renseigné')+' | date limite : '+(market.deadline||'à vérifier'),
-    'Fichiers DCE répertoriés dans l’application (inventaire uniquement) : '+dceFiles,
-    'PIÈCES ENTREPRISE STOCKÉES DANS LE SOCLE PARTAGÉ 00_Socle_Entreprise — INVENTAIRE UNIQUEMENT, PAS DES PIÈCES JOINTES À CETTE CONVERSATION :',
-    inventory,
-    'RÈGLE ABSOLUE D’ACCÈS AUX FICHIERS : le fait qu’un document soit stocké dans Supabase / le Drive de l’application ne signifie pas que tu peux le consulter. Ne prétends jamais avoir lu son contenu. Analyse le contenu d’un justificatif entreprise uniquement s’il est réellement joint à cette conversation ChatGPT ou si un extrait textuel exploitable est fourni. Les noms, types, références et dates ci-dessus servent uniquement à repérer les documents potentiellement disponibles.',
-    'UTILISATION DU SOCLE POUR L’ANALYSE : compare les exigences de candidature du RC à cet inventaire. Pour chaque exigence, distingue « pièce répertoriée dans le socle », « contenu effectivement examiné », « validité vérifiée » et « pièce à joindre / actualiser ». Une correspondance de nom ou de type ne prouve pas la conformité.',
-    'ADÉQUATION DE L’ACTIVITÉ ET DES CAPACITÉS : confronte l’objet et les compétences exigées aux activités déclarées et aux références réellement documentées. Si une présentation d’entreprise, des références, des comptes annuels ou justificatifs de chiffre d’affaires sont nécessaires mais ne sont pas joints, demande explicitement leur ajout avant de conclure. N’invente aucun chiffre d’affaires, ratio, montant, effectif, référence ou capacité. Ne conclus pas à l’adéquation financière sur le seul nom d’un fichier.',
-    'PIÈCES FINANCIÈRES : si le RC fixe un seuil de chiffre d’affaires ou demande des données financières, indique précisément les exercices et justificatifs attendus. Si les comptes / attestations ne sont que répertoriés dans le socle et non joints, marque l’analyse financière « non vérifiable à ce stade » et demande de joindre les documents utiles. Ne réclame pas de données financières si le RC ne les demande pas.',
-    'Fichiers DCE réellement à joindre à cette conversation : téléchargez-les depuis l’espace partagé puis joignez-les à ChatGPT. Joignez également, uniquement si nécessaire au regard du RC et de l’analyse des capacités, la présentation de l’entreprise, les références et les justificatifs financiers pertinents.'
-  ].join('\n');
-  target.textContent += '\n\n'+context;
-};
-function refreshCompanyComparisonAfterMarketChange(){
-  const select=$('company-review-market');
-  if(select&&$('analysis-market')&&select.value!==$('analysis-market').value){
-    select.value=$('analysis-market').value;
-    renderCompanyCandidateComparison();
-  }
-}
-const renderAnalysisBeforeCompanyComparison=renderIndividualAnalysis;
-renderIndividualAnalysis=function(){
-  renderAnalysisBeforeCompanyComparison();
-  refreshCompanyComparisonAfterMarketChange();
-};
-addCompanyCandidateComparison();
-buildIndividualPrompt();
-</script>
+
 
 </body></html>';const blob=new Blob(['\ufeff'+html],{type:'application/msword'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const originalBuildIndividualPrompt=buildIndividualPrompt;buildIndividualPrompt=function(){originalBuildIndividualPrompt();const prompt=$('individualPrompt');if(prompt)prompt.innerText+='\\n\\nCADRE DE CONTRÔLE - CODE DE LA COMMANDE PUBLIQUE : examine les documents au regard des principes de liberté d’accès, égalité de traitement et transparence, de la définition du besoin, des conditions d’exécution et des critères d’attribution. Cite un article uniquement s’il est pertinent et vérifiable, signale toute réserve et ne présente pas cette analyse comme un avis juridique.'}
@@ -2459,6 +2246,220 @@ improveDashboard=function(){
   hero.appendChild(button);
 };
 improveDashboard();
+</script>
+<script>
+/* COMPANY-SOCLE-DCE-CANDIDATURE-LINK-20261209 */
+/* Le référentiel permanent reste dans 00_Socle_Entreprise.
+   La matrice compare les exigences réellement relevées dans le RC aux métadonnées des pièces.
+   Le contenu d'un fichier n'est jamais réputé lu du seul fait de son stockage dans Supabase. */
+function companyReviewNormalize(value){
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function companyReviewAliases(requirement){
+  const n=companyReviewNormalize(requirement);
+  const groups=[
+    {keys:['dume'],aliases:['dume']},
+    {keys:['dc1'],aliases:['dc1']},
+    {keys:['dc2'],aliases:['dc2']},
+    {keys:['kbis','immatriculation','extrait registre'],aliases:['kbis','immatriculation','extrait registre']},
+    {keys:['attestation fiscale','fiscal'],aliases:['attestation fiscale','fiscale']},
+    {keys:['urssaf','social'],aliases:['urssaf','attestation sociale']},
+    {keys:['assurance','responsabilite civile'],aliases:['assurance','responsabilite civile','rc professionnelle']},
+    {keys:['rib','releve identite bancaire'],aliases:['rib','releve identite bancaire']},
+    {keys:['chiffre affaires','chiffres d affaires','capacite financiere','capacites financieres','comptes annuels','bilan'],aliases:['chiffre affaires','chiffres d affaires','compte resultat','comptes annuels','bilan','liasse fiscale','capacite financiere']},
+    {keys:['reference','bonne execution','experience similaire'],aliases:['reference','bonne execution','experience similaire','attestation travaux']},
+    {keys:['presentation entreprise','moyens humains','moyens materiels','capacite technique'],aliases:['presentation entreprise','moyens humains','moyens materiels','capacite technique']},
+    {keys:['qualification','certificat','certification'],aliases:['qualification','certificat','certification']},
+    {keys:['memoire technique'],aliases:['memoire technique']}
+  ];
+  const found=groups.find(g=>g.keys.some(k=>n.includes(k)));
+  return found?found.aliases:[];
+}
+function companyDocumentsMatchingRequirement(requirement){
+  const aliases=companyReviewAliases(requirement);
+  if(!aliases.length)return [];
+  return companyDocumentMetadata().filter(doc=>{
+    const hay=companyReviewNormalize([doc.type,doc.name,doc.reference].join(' '));
+    return aliases.some(alias=>hay.includes(companyReviewNormalize(alias)));
+  });
+}
+function companyReviewStatus(doc){
+  if(!doc.validUntil)return {label:'Date non renseignée — contrôle requis',cls:'amber'};
+  const days=Math.ceil((new Date(doc.validUntil+'T23:59:59')-new Date())/86400000);
+  if(days<0)return {label:'Échéance dépassée',cls:'rose'};
+  if(days<=30)return {label:'Expire dans '+days+' jour(s)',cls:'amber'};
+  return {label:'Échéance future : '+new Date(doc.validUntil+'T12:00:00').toLocaleDateString('fr-FR'),cls:'green'};
+}
+function companyCanonicalPieceIndex(requirement){
+  const n=companyReviewNormalize(requirement);
+  const aliases=companyReviewAliases(requirement);
+  if(!aliases.length)return -1;
+  return requiredPieces.findIndex(piece=>{
+    const p=companyReviewNormalize(piece[1]);
+    return p===n || aliases.some(alias=>p.includes(companyReviewNormalize(alias))||companyReviewNormalize(alias).includes(p));
+  });
+}
+function companyCandidateRequirementLines(key){
+  const analysis=marketAnalyses()[key]||{};
+  const state=submissionState(key);
+  const raw=String(analysis.requiredPieces||state.dceReq||'').trim();
+  if(!raw)return [];
+  return raw.split(/\r?\n|;/).map(line=>line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim()).filter(Boolean);
+}
+function addCompanyCandidateComparison(){
+  const page=$('candidature');
+  if(!page||$('company-candidate-comparison'))return;
+  const panel=document.createElement('div');
+  panel.id='company-candidate-comparison';
+  panel.className='card';
+  panel.style.marginTop='14px';
+  panel.innerHTML='<h3>Comparaison des exigences du RC avec le socle entreprise</h3>'+
+    '<p class="muted">Sélectionnez le marché. La liste des exigences doit provenir du RC ou de l’analyse DCE. Les pièces permanentes sont conservées dans 00_Socle_Entreprise ; seules les pièces utiles au marché sont copiées dans son dossier. Une pièce disponible n’est pas automatiquement déclarée conforme.</p>'+
+    '<div class="grid"><div><label>Marché à contrôler</label><select id="company-review-market" onchange="renderCompanyCandidateComparison()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="go(\\'dce\\')">Compléter les pièces exigées dans Analyse DCE</button></div></div>'+
+    '<div id="company-review-summary" class="report-note"></div>'+
+    '<div class="table"><table><thead><tr><th>Exigence relevée dans le RC</th><th>Pièce du socle entreprise</th><th>Fichier disponible</th><th>Validité / contrôle</th><th>Action</th></tr></thead><tbody id="company-review-rows"></tbody></table></div>'+
+    '<p class="report-note">Le bouton « Copier dans le dossier du marché » crée une copie de travail dans le dossier du marché. L’original du socle entreprise n’est ni déplacé ni supprimé. La copie reste « À contrôler » jusqu’à validation humaine.</p>';
+  const first=page.querySelector('.card');
+  if(first)first.insertAdjacentElement('afterend',panel);else page.appendChild(panel);
+  const select=$('company-review-market');
+  select.innerHTML=marketBase().map(m=>'<option value="'+escAttr(m.key)+'">'+escAttr((m.reference||m.key)+' — '+(m.object||''))+'</option>').join('');
+  const active=$('analysis-market')?.value;
+  if(active)select.value=active;
+  renderCompanyCandidateComparison();
+}
+function renderCompanyCandidateComparison(){
+  const select=$('company-review-market'),target=$('company-review-rows'),summary=$('company-review-summary');
+  if(!select||!target)return;
+  const key=select.value,lines=companyCandidateRequirementLines(key),docs=companyDocumentMetadata();
+  if(!lines.length){
+    if(summary)summary.innerHTML='<span class="badge amber">Liste à compléter</span> Aucune liste explicite de pièces exigées n’est enregistrée pour ce marché. Relevez les pièces dans le RC puis renseignez-les dans « Analyse DCE ». La matrice générique de la fiche entreprise n’est pas une liste d’obligations.';
+    target.innerHTML='<tr><td colspan="5" class="muted">En attente de la liste des pièces réellement demandées par le RC.</td></tr>';
+    return;
+  }
+  let available=0,missing=0,expired=0;
+  target.innerHTML=lines.map(line=>{
+    const matches=companyDocumentsMatchingRequirement(line);
+    const index=companyCanonicalPieceIndex(line);
+    const attached=index>=0?attachmentForPiece(key,index):null;
+    if(matches.length)available++;else missing++;
+    const names=matches.length?matches.map(d=>escAttr(d.name)).join('<br>'):'<span class="badge rose">Aucune pièce correspondante</span>';
+    const types=matches.length?matches.map(d=>escAttr(d.type)).join('<br>'):'—';
+    const statuses=matches.map(d=>{const s=companyReviewStatus(d);if(s.cls==='rose')expired++;return '<span class="badge '+s.cls+'">'+escAttr(s.label)+'</span>'}).join('<br>')||'—';
+    let action='À joindre manuellement après vérification';
+    if(matches.length&&index>=0&&attached)action='<span class="badge blue">Déjà rattachée au pli</span>';
+    else if(matches.length&&index>=0){
+      const d=matches.find(x=>x.storagePath)||matches[0];
+      action='<button class="btn primary" type="button" onclick="copyCompanyDocumentToMarket(\\''+escAttr(d.id)+'\\',\\''+escAttr(key)+'\\','+index+')">Copier dans le dossier du marché</button>';
+    }else if(matches.length&&index<0)action='<span class="muted">Rattachement manuel dans Contrôle & dépôt</span>';
+    return '<tr><td><b>'+escAttr(line)+'</b></td><td>'+types+'</td><td>'+names+'</td><td>'+statuses+'</td><td>'+action+'</td></tr>';
+  }).join('');
+  if(summary)summary.innerHTML='<b>'+lines.length+'</b> exigence(s) relevée(s) dans la liste RC · <span class="badge green">'+available+' avec pièce(s) correspondante(s)</span> · <span class="badge rose">'+missing+' sans pièce correspondante</span> · <span class="badge amber">'+expired+' échéance(s) dépassée(s)</span>. La correspondance est indicative et doit être vérifiée.';
+}
+async function readCompanySharedBlob(path){
+  if(!path)throw new Error('Le chemin du fichier dans le stockage partagé est absent.');
+  if(window.__ensureJurySession)await window.__ensureJurySession();
+  const encoded=path.split('/').map(encodeURIComponent).join('/');
+  const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encoded,{
+    method:'POST',
+    headers:storageHeaders({'Content-Type':'application/json'}),
+    body:JSON.stringify({expiresIn:300})
+  });
+  if(!signed||!signed.signedURL)throw new Error('Lien temporaire de lecture indisponible.');
+  const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Lecture du document refusée (HTTP '+response.status+').');
+  const blob=await response.blob();
+  if(!blob.size)throw new Error('Le document source est vide.');
+  return blob;
+}
+async function copyCompanyDocumentToMarket(documentId,marketKey,pieceIndex){
+  const doc=companyDocumentMetadata().find(item=>item.id===documentId);
+  if(!doc)return;
+  if(attachmentForPiece(marketKey,pieceIndex)){
+    alert('Une pièce est déjà rattachée à cette exigence pour ce marché. Retirez-la ou vérifiez-la avant de la remplacer.');
+    return;
+  }
+  const market=marketBase().find(item=>item.key===marketKey)||{};
+  if(!confirm('Copier « '+doc.name+' » depuis le socle entreprise vers le dossier du marché « '+(market.reference||marketKey)+' » ? L’original restera dans 00_Socle_Entreprise.'))return;
+  try{
+    let blob;
+    if(doc.storagePath)blob=await readCompanySharedBlob(doc.storagePath);
+    else{
+      const db=await documentDb();
+      const request=db.transaction('files','readonly').objectStore('files').get(doc.id);
+      const record=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+      if(!record||!record.blob)throw new Error('Fichier source absent du stockage partagé et de ce navigateur. Réimportez-le dans le socle entreprise.');
+      blob=record.blob;
+    }
+    const id='piece-socle-'+marketKey+'-'+pieceIndex+'-'+Date.now();
+    const storagePath=submissionSharedPath(marketKey,id,doc.name);
+    await uploadSharedFile(blob,storagePath);
+    const all=pieceAttachmentMetadata();all[marketKey]=all[marketKey]||{};
+    all[marketKey][pieceIndex]={id,name:doc.name,size:blob.size,storagePath,marketKey,sourceCompanyDocumentId:doc.id};
+    savePieceAttachmentMetadata(all);
+    const requirements=submissionRequirements(),state=submissionState(marketKey);
+    state.items[pieceIndex]=state.items[pieceIndex]||{};
+    state.items[pieceIndex].ready=false;
+    state.items[pieceIndex].required=true;
+    requirements[marketKey]=state;saveSubmissionRequirements(requirements);
+    if($('submission-market'))$('submission-market').value=marketKey;
+    if(typeof renderSubmissionPage==='function')renderSubmissionPage();
+    renderCompanyCandidateComparison();
+    if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
+    if(typeof improveDashboard==='function')improveDashboard();
+    alert('Copie enregistrée dans le dossier du marché. Le document reste à contrôler avant de le déclarer prêt au dépôt.');
+  }catch(error){
+    alert('Copie impossible : '+error.message);
+  }
+}
+const buildPromptBeforeCompanyInventory=buildIndividualPrompt;
+buildIndividualPrompt=function(){
+  buildPromptBeforeCompanyInventory();
+  const target=$('individualPrompt');
+  if(!target)return;
+  const c=typeof companyValues==='function'?companyValues():{};
+  const docs=companyDocumentMetadata();
+  const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
+  const inventory=docs.length?docs.map(d=>{
+    const status=companyReviewStatus(d);
+    return '- Type : '+d.type+' | fichier : '+d.name+' | référence/commentaire : '+(d.reference||'non renseigné')+' | validité : '+(d.validUntil||'non renseignée')+' | statut indicatif : '+status.label;
+  }).join('\n'):'Aucune pièce entreprise enregistrée dans le référentiel.';
+  const dceFiles=(typeof currentDceFiles==='function'?currentDceFiles():[]).map(f=>f.name).join(', ')||'Aucune pièce DCE répertoriée dans l’application.';
+  const context=[
+    'PROFIL ENTREPRISE ET RÉFÉRENTIEL DOCUMENTAIRE — CONTEXTE À PRENDRE EN COMPTE',
+    'Raison sociale : '+(c['co-name']||'non renseignée')+' ; forme : '+(c['co-legal']||'non renseignée')+' ; SIRET : '+(c['co-siret']||'non renseigné')+' ; siège : '+(c['co-city']||'non renseigné'),
+    'Zone d’intervention : '+(c['co-area']||'non renseignée'),
+    'Activités et savoir-faire déclarés : '+(c['co-activities']||'non renseignés'),
+    'CPV et mots-clés déclarés : '+(c['co-cpv']||'non renseignés'),
+    'Références et capacités déclarées : '+(c['co-references']||'non renseignées'),
+    'Assurances, qualifications et labels déclarés : '+(c['co-certifications']||'non renseignés'),
+    'Limites et points de vigilance déclarés : '+(c['co-limits']||'non renseignés'),
+    'Marché sélectionné dans l’application (informations indicatives à vérifier dans les pièces) : '+(market.reference||'référence non renseignée')+' | '+(market.object||'objet non renseigné')+' | acheteur : '+(market.buyer||'non renseigné')+' | date limite : '+(market.deadline||'à vérifier'),
+    'Fichiers DCE répertoriés dans l’application (inventaire uniquement) : '+dceFiles,
+    'PIÈCES ENTREPRISE STOCKÉES DANS LE SOCLE PARTAGÉ 00_Socle_Entreprise — INVENTAIRE UNIQUEMENT, PAS DES PIÈCES JOINTES À CETTE CONVERSATION :',
+    inventory,
+    'RÈGLE ABSOLUE D’ACCÈS AUX FICHIERS : le fait qu’un document soit stocké dans Supabase / le Drive de l’application ne signifie pas que tu peux le consulter. Ne prétends jamais avoir lu son contenu. Analyse le contenu d’un justificatif entreprise uniquement s’il est réellement joint à cette conversation ChatGPT ou si un extrait textuel exploitable est fourni. Les noms, types, références et dates ci-dessus servent uniquement à repérer les documents potentiellement disponibles.',
+    'UTILISATION DU SOCLE POUR L’ANALYSE : compare les exigences de candidature du RC à cet inventaire. Pour chaque exigence, distingue « pièce répertoriée dans le socle », « contenu effectivement examiné », « validité vérifiée » et « pièce à joindre / actualiser ». Une correspondance de nom ou de type ne prouve pas la conformité.',
+    'ADÉQUATION DE L’ACTIVITÉ ET DES CAPACITÉS : confronte l’objet et les compétences exigées aux activités déclarées et aux références réellement documentées. Si une présentation d’entreprise, des références, des comptes annuels ou justificatifs de chiffre d’affaires sont nécessaires mais ne sont pas joints, demande explicitement leur ajout avant de conclure. N’invente aucun chiffre d’affaires, ratio, montant, effectif, référence ou capacité. Ne conclus pas à l’adéquation financière sur le seul nom d’un fichier.',
+    'PIÈCES FINANCIÈRES : si le RC fixe un seuil de chiffre d’affaires ou demande des données financières, indique précisément les exercices et justificatifs attendus. Si les comptes / attestations ne sont que répertoriés dans le socle et non joints, marque l’analyse financière « non vérifiable à ce stade » et demande de joindre les documents utiles. Ne réclame pas de données financières si le RC ne les demande pas.',
+    'Fichiers DCE réellement à joindre à cette conversation : téléchargez-les depuis l’espace partagé puis joignez-les à ChatGPT. Joignez également, uniquement si nécessaire au regard du RC et de l’analyse des capacités, la présentation de l’entreprise, les références et les justificatifs financiers pertinents.'
+  ].join('\n');
+  target.textContent += '\n\n'+context;
+};
+function refreshCompanyComparisonAfterMarketChange(){
+  const select=$('company-review-market');
+  if(select&&$('analysis-market')&&select.value!==$('analysis-market').value){
+    select.value=$('analysis-market').value;
+    renderCompanyCandidateComparison();
+  }
+}
+const renderAnalysisBeforeCompanyComparison=renderIndividualAnalysis;
+renderIndividualAnalysis=function(){
+  renderAnalysisBeforeCompanyComparison();
+  refreshCompanyComparisonAfterMarketChange();
+};
+addCompanyCandidateComparison();
+buildIndividualPrompt();
 </script>
 </body>
 </html>
