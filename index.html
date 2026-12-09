@@ -374,6 +374,27 @@ async function uploadSharedFile(file,path){
   if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error('Stockage partagé refusé ('+response.status+') '+detail)}
   return path;
 }
+async function openSharedFile(path,name){
+  const filename=name||path.split('/').pop()||'document';
+  try{
+    if(window.__ensureJurySession)await window.__ensureJurySession();
+    const encodedPath=path.split('/').map(encodeURIComponent).join('/');
+    const signed=await storageRequest('/object/sign/'+SUPABASE_BUCKET+'/'+encodedPath,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({expiresIn:300})});
+    if(!signed||!signed.signedURL)throw new Error('Supabase n’a pas fourni de lien temporaire de consultation.');
+    const url=signed.signedURL.startsWith('http')?signed.signedURL:SUPABASE_URL+'/storage/v1'+signed.signedURL;
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('Consultation refusée (HTTP '+response.status+').');
+    const blob=await response.blob();
+    if(!blob.size)throw new Error('Le fichier est vide.');
+    const objectUrl=URL.createObjectURL(new Blob([blob],{type:blob.type||'application/octet-stream'}));
+    const a=document.createElement('a');a.href=objectUrl;a.target='_blank';a.rel='noopener';a.style.display='none';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+  }catch(e){
+    console.error('Consultation Drive Supabase :',e);
+    alert('Consultation impossible pour « '+filename+' ».\\n'+(e.message||e));
+  }
+}
 async function downloadSharedFile(path,name){
   const filename=name||path.split('/').pop()||'document';
   try{
@@ -2022,6 +2043,11 @@ async function browseSharedDrive(prefix){
       row.appendChild(label);
       if(isFile){
         const info=document.createElement('small');info.textContent=Number(entry.metadata.size||0)?readableSize(Number(entry.metadata.size)):'';row.appendChild(info);
+        const ext=entry.name.split('.').pop().toLowerCase();
+        if(['pdf','png','jpg','jpeg','gif','webp','txt'].includes(ext)){
+          const view=document.createElement('button');view.className='btn';view.type='button';view.textContent='Consulter';
+          view.addEventListener('click',()=>openSharedFile(path,entry.name));row.appendChild(view);
+        }
         const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Télécharger';
         button.addEventListener('click',()=>downloadSharedFile(path,entry.name));row.appendChild(button);
       }else{
