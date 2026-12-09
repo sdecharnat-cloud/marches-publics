@@ -42,7 +42,7 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 
 - Connexion via Supabase Auth ; aucun mot de passe n'est stocké dans le code source.
 - Données métier partagées dans `jury_shared_state`, avec rafraîchissement périodique entre postes.
-- Fichiers DCE, suivi, réponses et preuves de dépôt sous `01_Marches/LEON_MOUSSINAC/`.
+- Fichiers DCE, suivi, courriers à l’acheteur, pièces de checklist, fichiers finaux de réponse et preuves de dépôt sous `01_Marches/LEON_MOUSSINAC/`.
 - Le socle permanent entreprise et les justificatifs SAPOSE sont stockés sous `00_Socle_Entreprise/` et accessibles au jury en consultation / téléchargement. Les pièces peuvent aussi être copiées dans le dossier du marché lorsqu'elles sont nécessaires au pli. Les métadonnées des bibliothèques entreprise et SAPOSE sont synchronisées entre les sessions jury.
 - Les anciens fichiers DCE, réponses et preuves de dépôt présents dans IndexedDB sont transférés vers le dossier du marché lorsqu'ils sont retrouvés. Les pièces permanentes entreprise et SAPOSE sont transférées dans `00_Socle_Entreprise` et consultables par le jury.
 - Les données d'accès aux plateformes d'achat ne sont pas incluses dans la synchronisation partagée.
