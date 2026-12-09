@@ -33,5 +33,5 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 ## Limites à valider avant ouverture au jury
 
 La synchronisation JSON partagée utilise un enregistrement commun : éviter les modifications simultanées du même écran par plusieurs membres. Le dernier enregistrement peut remplacer une modification concurrente.
-Le test final doit être réalisé avec deux navigateurs ou deux ordinateurs : connexion, lecture d'un DCE, ajout/téléchargement d'un document, modification d'une échéance et vérification de la facturation.
+Le test final doit être réalisé avec deux navigateurs ou deux ordinateurs : connexion, navigation dans l'explorateur, lecture et téléchargement d'un DCE, ajout/téléchargement d'un document, modification d'une échéance et vérification de la facturation.
 La mise en ligne GitHub Pages et le test réel Supabase restent des opérations distinctes du commit sur la branche.
