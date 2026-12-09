@@ -455,17 +455,23 @@ function renderDceFiles(){
 async function addDceFiles(){
   const input=$('analysis-dce-files');const files=[...input.files];if(!files.length){alert('Sélectionnez au moins une pièce du DCE.');return}
   const key=marketStorageFolder();const prefix='01_Marches/'+key+'/99_DEMONSTRATION_UPLOADS/';
+  let attemptedPath=prefix;
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
     for(const file of files){
-      const name=safeStorageName(file.name);const path=prefix+name;
-      const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+path,{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}),body:file});
+      const name=safeStorageName(file.name);const path=prefix+name;attemptedPath=path;
+      const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+SUPABASE_BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:storageHeaders({'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}),body:file});
       if(!response.ok){let detail='';try{detail=await response.text()}catch(e){}throw new Error(name+' — '+response.status+' '+detail)}
     }
     input.value='';await refreshDceFiles();
     const listed=currentDceFiles().map(f=>f.name).join(', ');$('analysis-docs').value=listed;saveIndividualAnalysisSilent();buildIndividualPrompt();
     alert(files.length+' fichier(s) envoyé(s) dans Supabase pour ce marché.');
-  }catch(e){alert('Envoi Supabase impossible. Vérifiez les règles Storage du bucket « '+SUPABASE_BUCKET+' ».\\n'+e.message)}
+  }catch(e){
+    let userId='non déterminé';
+    try{const token=window.__juryAccessToken;if(token){const who=await fetch(SUPABASE_URL+'/auth/v1/user',{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token}});if(who.ok){const profile=await who.json();userId=profile.id||userId}else userId='jeton refusé par Auth ('+who.status+')'}else userId='aucun jeton jury transmis'}
+    catch(checkError){userId='vérification Auth impossible'}
+    alert('ÉCHEC DU DÉPÔT — diagnostic à transmettre.\\nFichier / chemin : '+attemptedPath+'\\nIdentifiant du compte connecté : '+userId+'\\nErreur Supabase : '+e.message);
+  }
 }
 
 // Extraction de texte des pièces DCE stockées dans Supabase (aucune clé secrète côté navigateur).
