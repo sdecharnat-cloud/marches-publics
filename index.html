@@ -230,7 +230,7 @@ function saveMarketBase(items){localStorage.setItem('solsouple-market-base',JSON
 function marketBadge(status){const type=status==='En cours de traitement'?'blue':status==='À qualifier'?'green':status==='Partenariat'?'amber':'gray';return '<span class="badge '+type+'">'+status+'</span>'}
 function renderMarketBase(){
   const target=$('marketBaseRows');if(!target)return;const items=marketBase();
-  target.innerHTML=items.map((m,i)=>'<tr><td><b>'+escAttr(m.reference)+'</b><br><span class="muted">'+escAttr(m.source)+'</span></td><td>'+escAttr(m.object)+'</td><td>'+escAttr(m.buyer)+'</td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><select onchange="updateMarket('+i+',\'status\',this.value)"><option '+(m.status==='À qualifier'?'selected':'')+'>À qualifier</option><option '+(m.status==='En cours de traitement'?'selected':'')+'>En cours de traitement</option><option '+(m.status==='Partenariat'?'selected':'')+'>Partenariat</option><option '+(m.status==='Écarté'?'selected':'')+'>Écarté</option></select><br>'+marketBadge(m.status)+'</td><td><input value="'+escAttr(m.action||'')+'" placeholder="Prochaine action" oninput="updateMarket('+i+',\'action\',this.value)"><textarea style="margin-top:5px;min-height:52px" placeholder="Notes internes" oninput="updateMarket('+i+',\'notes\',this.value)">'+escAttr(m.notes||'')+'</textarea></td></tr>').join('');
+  target.innerHTML=items.map((m,i)=>'<tr><td><b>'+escAttr(m.reference)+'</b><br><span class="muted">'+escAttr(m.source)+'</span></td><td>'+escAttr(m.object)+'</td><td>'+escAttr(m.buyer)+'</td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><select onchange="updateMarket('+i+',\'status\',this.value)"><option '+(m.status==='À qualifier'?'selected':'')+'>À qualifier</option><option '+(m.status==='En cours de traitement'?'selected':'')+'>En cours de traitement</option><option '+(m.status==='Partenariat'?'selected':'')+'>Partenariat</option><option '+(m.status==='Écarté'?'selected':'')+'>Écarté</option></select><br>'+marketBadge(m.status)+'</td><td><input value="'+escAttr(m.action||'')+'" placeholder="Prochaine action" oninput="updateMarket('+i+',\'action\',this.value)"><textarea style="margin-top:5px;min-height:52px" placeholder="Motif de qualification / d’écartement : adéquation activité, capacités, localisation, montant, calendrier" oninput="updateMarket('+i+',\'notes\',this.value)">'+escAttr(m.notes||'')+'</textarea></td></tr>').join('');
 }
 function updateMarket(i,key,value){const items=marketBase();items[i][key]=value;saveMarketBase(items);if(key==='status')renderMarketBase()}
 async function searchBoampMarkets(){
@@ -308,7 +308,7 @@ function saveSubcontractorProfiles(items){localStorage.setItem('solsouple-subcon
 function addSubcontractorPage(){
   const nav=document.createElement('button');nav.textContent='Sous-traitants';nav.dataset.p='subcontractors';$('nav').append(nav);nav.onclick=()=>go('subcontractors');
   const page=document.createElement('section');page.id='subcontractors';page.className='page';
-  page.innerHTML='<h2>Sous-traitants et partenaires</h2><p class="lead">Chaque sous-traitant dispose d’une fiche distincte. Il n’est rattaché à un marché que lorsque le DCE et le périmètre confié le justifient.</p><div class="card"><div class="grid"><div><label>Sous-traitant</label><select id="sub-select" onchange="renderSubcontractorProfile()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="addSubcontractor()">+ Ajouter un sous-traitant</button></div></div><div id="subProfile"></div></div>';
+  page.innerHTML='<h2>Sous-traitants et partenaires</h2><p class="lead">Chaque sous-traitant dispose d’une fiche distincte. Il n’est rattaché à un marché que lorsque le DCE et le périmètre confié le justifient.</p><div class="alert"><b>Forme de candidature — Cr8 :</b> candidat seul : Solsouple dépose en son nom et reste responsable de sa candidature ; sous-traitance : SAPOSE peut exécuter une prestation précisément définie, mais Solsouple reste le candidat ; groupement : plusieurs entreprises sont co-candidates et organisent leurs rôles autour d’un mandataire. <b>Pour le cas Léon Moussinac, Solsouple reste candidat unique ; SAPOSE est uniquement envisagée comme sous-traitant, pas comme co-traitant.</b> Le choix final reste à confirmer au regard du RC et des capacités réellement disponibles.</div><div class="card"><div class="grid"><div><label>Sous-traitant</label><select id="sub-select" onchange="renderSubcontractorProfile()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="addSubcontractor()">+ Ajouter un sous-traitant</button></div></div><div id="subProfile"></div></div>';
   document.querySelector('main.wrap').insertBefore(page,document.querySelector('footer'));renderSubcontractorProfile();
 }
 function renderSubcontractorProfile(){
@@ -990,7 +990,7 @@ prepareIndividualAnalysis=function(){
     'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
     'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
-    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-planning-states','solsouple-coordination'
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-planning-states','solsouple-coordination','solsouple-compliance-details'
   ];
   const SESSION_KEY='jury-demo-auth-session';
   let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
@@ -1034,7 +1034,7 @@ prepareIndividualAnalysis=function(){
   }
   function mergeLocalFileMetadata(localSnapshot,remotePayload){
     const merged={...(remotePayload||{})};
-    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-coordination'];
+    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-coordination','solsouple-compliance-details','solsouple-compliance-details'];
     for(const key of keys){
       if(!localSnapshot||localSnapshot[key]===undefined)continue;
       try{
@@ -1061,6 +1061,7 @@ prepareIndividualAnalysis=function(){
       if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
       if(typeof renderPlanning==='function')renderPlanning();
       if(typeof renderCoordination==='function')renderCoordination();
+      if(typeof renderChecks==='function')renderChecks();
       if(typeof improveDashboard==='function')improveDashboard();
     }finally{pauseSync=false}
   }
@@ -1885,10 +1886,10 @@ function openSharedDrive(){
    Les données sont synchronisées via jury_shared_state.
 */
 function coordinationItems(){
-  try{return JSON.parse(localStorage.getItem('solsouple-coordination')||'[]')}catch(e){return[]}
+  try{return JSON.parse(localStorage.getItem('solsouple-coordination','solsouple-compliance-details')||'[]')}catch(e){return[]}
 }
 function saveCoordinationItems(items){
-  localStorage.setItem('solsouple-coordination',JSON.stringify(items));
+  localStorage.setItem('solsouple-coordination','solsouple-compliance-details',JSON.stringify(items));
 }
 function addCoordinationItem(){
   const all=coordinationItems();
@@ -1935,4 +1936,87 @@ function addCoordinationPanel(){
   renderCoordination();
 }
 addCoordinationPanel();
+</script>
+
+
+<script>
+/* RS7139-CR3-AAPC-CR12-CONTROL-20261209
+   Fiche AAPC sourcée et registre de contrôles de conformité traçables.
+*/
+const AAPC_FIELDS=[
+ ['aapc-object','Objet du marché','text','Objet exact de l’avis'],
+ ['aapc-buyer','Acheteur','text','Acheteur / service'],
+ ['aapc-reference','Référence / numéro d’avis','text','Référence exacte'],
+ ['aapc-procedure','Procédure','text','Procédure indiquée dans l’AAPC'],
+ ['aapc-allotment','Allotissement / lots','text','Non alloti ou lots concernés'],
+ ['aapc-location','Lieu d’exécution','text','Commune / département'],
+ ['aapc-cpv','CPV','text','Code CPV indiqué'],
+ ['aapc-deadline','Date et heure limites','text','Date et heure exactes'],
+ ['aapc-amount','Estimation / montant','text','Montant HT si indiqué'],
+ ['aapc-platform','Profil acheteur / dépôt','text','Plateforme de dépôt']
+];
+function renderAapcData(){
+ const key=$('analysis-market')?.value;if(!key)return;
+ const market=marketBase().find(m=>m.key===key)||{},data=marketAnalyses()[key]?.aapc||{};
+ const fallback={'aapc-object':market.object||'','aapc-buyer':market.buyer||'','aapc-reference':market.reference||'','aapc-deadline':market.deadline||''};
+ AAPC_FIELDS.forEach(([id])=>{const el=$(id);if(el)el.value=data[id]??fallback[id]??''});
+ ['aapc-source','aapc-section','aapc-page','aapc-verified-by','aapc-verified-date'].forEach(id=>{const el=$(id);if(el)el.value=data[id]||''});
+ const check=$('aapc-human-verified');if(check)check.checked=!!data.humanVerified;
+}
+function saveAapcData(){
+ const key=$('analysis-market')?.value;if(!key)return;
+ const all=marketAnalyses();all[key]=all[key]||{};const data={};
+ AAPC_FIELDS.forEach(([id])=>data[id]=$(id)?.value||'');
+ ['aapc-source','aapc-section','aapc-page','aapc-verified-by','aapc-verified-date'].forEach(id=>data[id]=$(id)?.value||'');
+ data.humanVerified=!!$('aapc-human-verified')?.checked;
+ all[key].aapc=data;all[key].updatedAt=new Date().toISOString();saveMarketAnalyses(all);
+}
+function addAapcPanel(){
+ const dce=$('dce');if(!dce||$('aapc-panel'))return;
+ const panel=document.createElement('div');panel.id='aapc-panel';panel.className='card';panel.style.marginBottom='14px';
+ panel.innerHTML='<h3>Fiche d’analyse de l’AAPC — Cr3</h3>'+
+ '<p class="muted">Relever les informations telles qu’elles figurent dans l’avis. Pour chaque donnée, conserver la pièce source, la rubrique et la page. Si une information est absente, indiquer « non précisée ». Ne pas compléter par déduction sans le signaler.</p>'+
+ '<div class="grid">'+AAPC_FIELDS.map(([id,label,type,placeholder])=>'<div><label>'+label+'</label><input id="'+id+'" type="'+type+'" placeholder="'+placeholder+'" onchange="saveAapcData()"></div>').join('')+
+ '<div><label>Document source</label><input id="aapc-source" placeholder="AAPC / BOAMP / profil acheteur" onchange="saveAapcData()"></div>'+
+ '<div><label>Rubrique / article</label><input id="aapc-section" placeholder="Rubrique de l’avis" onchange="saveAapcData()"></div>'+
+ '<div><label>Page</label><input id="aapc-page" placeholder="Page ou référence de rubrique" onchange="saveAapcData()"></div>'+
+ '<div><label>Vérifié par</label><input id="aapc-verified-by" placeholder="Nom du contrôleur" onchange="saveAapcData()"></div>'+
+ '<div><label>Date de vérification</label><input id="aapc-verified-date" type="date" onchange="saveAapcData()"></div>'+
+ '</div><label class="check"><input id="aapc-human-verified" type="checkbox" onchange="saveAapcData()"><span><b>Informations contrôlées sur le document original</b><small>Ne cocher qu’après vérification humaine de l’AAPC.</small></span></label>'+
+ '<div class="actions"><button class="btn primary" type="button" onclick="saveAapcData()">Enregistrer la fiche AAPC</button></div>';
+ const tracking=$('trackingDecision');if(tracking)tracking.insertAdjacentElement('afterend',panel);else dce.insertBefore(panel,dce.querySelector('.card'));
+ renderAapcData();
+}
+const priorRenderForAapc=renderIndividualAnalysis;
+renderIndividualAnalysis=function(){priorRenderForAapc();renderAapcData()};
+addAapcPanel();
+
+function complianceDetails(){
+ try{return JSON.parse(localStorage.getItem('solsouple-compliance-details')||'{}')}catch(e){return{}}
+}
+function saveComplianceDetails(data){
+ localStorage.setItem('solsouple-compliance-details',JSON.stringify(data));
+}
+function updateComplianceDetail(index,field,value){
+ const all=complianceDetails();all[index]=all[index]||{};all[index][field]=value;saveComplianceDetails(all);
+}
+renderChecks=function(){
+ const target=$('checks');if(!target)return;
+ const saved=JSON.parse(localStorage.getItem(KEY)||'{}'),details=complianceDetails();
+ const results=['À contrôler','Conforme','Non conforme','Sans objet'];
+ target.innerHTML=checks.map((item,index)=>{
+  const d=details[index]||{};
+  return '<div class="card" style="margin:10px 0;padding:12px">'+
+   '<label class="check"><input id="c'+index+'" type="checkbox" '+(saved.checks?.[index]?'checked':'')+' onchange="persist()"><span><b>'+escAttr(item[0])+'</b><small>'+escAttr(item[1])+'</small></span></label>'+
+   '<div class="grid">'+
+    '<div><label>Source / article / page</label><input value="'+escAttr(d.source||'')+'" placeholder="RC art. … / DCE, page …" onchange="updateComplianceDetail('+index+',\'source\',this.value)"></div>'+
+    '<div><label>Résultat du contrôle</label><select onchange="updateComplianceDetail('+index+',\'result\',this.value)">'+results.map(v=>'<option '+((d.result||'À contrôler')===v?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
+    '<div><label>Contrôleur</label><input value="'+escAttr(d.controller||'')+'" placeholder="Nom / fonction" onchange="updateComplianceDetail('+index+',\'controller\',this.value)"></div>'+
+    '<div><label>Date du contrôle</label><input type="date" value="'+escAttr(d.date||'')+'" onchange="updateComplianceDetail('+index+',\'date\',this.value)"></div>'+
+    '<div class="full"><label>Écart identifié / correction apportée</label><textarea rows="2" onchange="updateComplianceDetail('+index+',\'correction\',this.value)" placeholder="Décrire l’écart, la correction ou la justification « sans objet »">'+escAttr(d.correction||'')+'</textarea></div>'+
+    '<div class="full"><label>Preuve / emplacement</label><input value="'+escAttr(d.proof||'')+'" placeholder="Nom du fichier, dossier Supabase ou référence de preuve" onchange="updateComplianceDetail('+index+',\'proof\',this.value)"></div>'+
+   '</div></div>';
+ }).join('');
+};
+renderChecks();
 </script>
