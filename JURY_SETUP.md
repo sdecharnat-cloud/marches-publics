@@ -3,12 +3,12 @@
 Cette configuration réutilise le projet Supabase déjà en place et le bucket existant `solsouple`.
 Ne pas créer de nouveau projet ni de nouveau bucket.
 
-## 1. SQL déjà exécuté
+## 1. Script SQL canonique à appliquer
 
 Le script canonique est `supabase/jury-shared-space.sql`.
-Il crée `public.jury_shared_state`, active RLS et restreint la lecture/écriture des données ainsi que l'accès au bucket `solsouple` au compte jury dédié dont l'UID est indiqué dans le script. Le bucket existant est conservé et forcé en privé.
+Il crée `public.jury_shared_state`, active RLS et restreint la lecture/écriture des données ainsi que l'accès au bucket `solsouple` au compte jury dédié dont l'UID est indiqué dans le script. Le bucket existant est conservé et forcé en privé. Les seuls chemins Storage autorisés au compte jury sont : `01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/`, `02_Entreprise/Solsouple/` et `03_Sous-traitants/`.
 
-**Action requise après la mise à jour des politiques :** réexécuter le script canonique dans SQL Editor pour remplacer les anciennes règles qui autorisaient tous les utilisateurs authentifiés. Cette opération ne supprime ni la table ni les fichiers.
+**Action requise :** exécuter de nouveau la version actuelle du script dans Supabase > SQL Editor. Les règles précédentes ne correspondent pas au chemin réel du dossier Léon Moussinac. Cette opération remplace les anciennes politiques et ne supprime ni la table ni les fichiers. Tant que ce SQL n'a pas été exécuté, l'accès Storage du jury n'est pas validé.
 
 ## 2. Vérifier le bucket existant
 
@@ -26,12 +26,12 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 
 - Connexion via Supabase Auth ; aucun mot de passe n'est stocké dans le code source.
 - Données métier partagées dans `jury_shared_state`, avec rafraîchissement périodique entre postes.
-- Fichiers DCE, pièces Solsouple, pièces SAPOSE et preuves de dépôt dans le bucket existant `solsouple`.
+- Fichiers DCE et pièces de réponse du marché Léon Moussinac sous `01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/` ; pièces entreprise Solsouple sous `02_Entreprise/Solsouple/` ; justificatifs des sous-traitants sous `03_Sous-traitants/`.
 - Les anciens fichiers présents dans IndexedDB sur le poste qui se connecte sont transférés vers le bucket lorsqu'ils sont retrouvés.
 - Les données d'accès aux plateformes d'achat ne sont pas incluses dans la synchronisation partagée.
 
 ## Limites à valider avant ouverture au jury
 
-La synchronisation JSON partagée utilise un enregistrement commun : éviter les modifications simultanées du même écran par plusieurs membres. Le dernier enregistrement peut remplacer une modification concurrente.
+La synchronisation JSON partagée utilise un enregistrement commun : éviter les modifications simultanées du même écran par plusieurs membres. Le dernier enregistrement peut remplacer une modification concurrente. La matrice de coordination Cr9 est également synchronisée dans cet enregistrement.
 Le test final doit être réalisé avec deux navigateurs ou deux ordinateurs : connexion, navigation dans l'explorateur, lecture et téléchargement d'un DCE, ajout/téléchargement d'un document, modification d'une échéance et vérification de la facturation.
 La mise en ligne GitHub Pages et le test réel Supabase restent des opérations distinctes du commit sur la branche.
