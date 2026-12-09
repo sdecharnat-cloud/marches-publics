@@ -1244,3 +1244,105 @@ exportIndividualWord=function(){
   improveDashboard();
 })();
 </script>
+
+
+<script>
+/* FINALISATION-JURY-20261209 — corrections ciblées sans toucher à la V12 */
+
+/* Chorus Pro : statuts issus du cycle retenu, sans statuts internes inventés.
+   "A recycler" est conservé uniquement pour afficher un historique existant. */
+const CHORUS_PRO_STATUSES = [
+  'Brouillon','Déposée','Mise à disposition','Complétée',
+  'Suspendue','Rejetée','Service fait','Mandatée',
+  'Mise à disposition du comptable','Comptabilisée','Mise en paiement'
+];
+renderInvoices = function(){
+  const body=$('invoiceRows'); if(!body)return;
+  body.innerHTML=invoices.map((x,i)=>{
+    const statuses=CHORUS_PRO_STATUSES.map(v=>'<option value="'+invoiceEsc(v)+'" '+(x.status===v?'selected':'')+'>'+invoiceEsc(v)+'</option>').join('');
+    const legacy=x.status==='A recycler'?'<option value="A recycler" selected disabled>A recycler (historique)</option>':'';
+    return '<tr>'+
+      '<td><input value="'+invoiceEsc(x.number)+'" placeholder="N° facture" onchange="editInvoice('+i+',\'number\',this.value)"></td>'+
+      '<td><input value="'+invoiceEsc(x.period)+'" placeholder="Période / situation" onchange="editInvoice('+i+',\'period\',this.value)"></td>'+
+      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.ht)+'" onchange="editInvoice('+i+',\'ht\',this.value)"></td>'+
+      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.vat)+'" onchange="editInvoice('+i+',\'vat\',this.value)"></td>'+
+      '<td><input type="date" value="'+invoiceEsc(x.depositDate)+'" onchange="editInvoice('+i+',\'depositDate\',this.value)"></td>'+
+      '<td><select onchange="editInvoice('+i+',\'status\',this.value)">'+legacy+statuses+'</select></td>'+
+      '<td><input type="date" value="'+invoiceEsc(x.paidDate)+'" onchange="editInvoice('+i+',\'paidDate\',this.value)"></td>'+
+      '<td><input value="'+invoiceEsc(x.reference)+'" placeholder="Référence / motif" onchange="editInvoice('+i+',\'reference\',this.value)"></td>'+
+      '<td><button class="btn" onclick="removeInvoice('+i+')">Supprimer</button></td></tr>';
+  }).join('');
+};
+addInvoice = function(){
+  invoices.push({number:'',period:'',ht:'',vat:'',depositDate:'',status:'Brouillon',paidDate:'',reference:''});
+  renderInvoices();saveInvoices();
+};
+
+/* Preuves de dépôt : stockage partagé sous 01_Marches, couvert par la règle Storage existante. */
+addDepositProof = async function(){
+  const file=$('deposit-file')?.files?.[0], marketKey=$('deposit-market')?.value;
+  if(!file){alert('Sélectionnez l’accusé de réception ou la preuve de dépôt.');return}
+  if(!marketKey){alert('Sélectionnez le marché concerné.');return}
+  const item={id:'deposit-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:file.name,platform:$('deposit-platform')?.value||'',date:$('deposit-date')?.value||''};
+  item.storagePath='01_Marches/'+marketStorageFolderForKey(marketKey)+'/04_Depots/'+item.id+'_'+safeStorageName(file.name);
+  try{
+    await uploadSharedFile(file,item.storagePath);
+    const db=await depositProofDb(),tx=db.transaction('files','readwrite');
+    tx.objectStore('files').put({id:item.id,blob:file,name:file.name});
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+    const all=depositProofMetadata();all[marketKey]=all[marketKey]||[];all[marketKey].push(item);
+    saveDepositProofMetadata(all);
+    $('deposit-file').value='';renderDepositProofs();
+    if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
+    if(typeof improveDashboard==='function')improveDashboard();
+    alert('Preuve enregistrée dans l’espace partagé du marché.');
+  }catch(e){alert('Enregistrement partagé impossible : '+e.message)}
+};
+function marketStorageFolderForKey(key){
+  const market=marketBase().find(m=>m.key===key)||{};
+  if(key==='case-leon-moussinac')return '2027_02_LeHavre_21AT-MUTCV-0744-P';
+  return safeStorageName(market.reference||key||'marche-sans-reference');
+}
+removeDepositProof = async function(marketKey,index){
+  if(!confirm('Retirer cette preuve de dépôt de l’espace partagé ?'))return;
+  const all=depositProofMetadata(),item=(all[marketKey]||[])[index];if(!item)return;
+  try{
+    if(item.storagePath)await storageRequest('/object/'+SUPABASE_BUCKET,{method:'DELETE',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:'',paths:[item.storagePath]})});
+    all[marketKey].splice(index,1);saveDepositProofMetadata(all);
+    try{const db=await depositProofDb();db.transaction('files','readwrite').objectStore('files').delete(item.id)}catch(e){}
+    renderDepositProofs();if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();if(typeof improveDashboard==='function')improveDashboard();
+  }catch(e){alert('Suppression impossible : '+e.message)}
+};
+
+/* L'interface ne doit pas annoncer un stockage local alors que la preuve est partagée. */
+(function(){
+  const file=$('deposit-file');
+  const card=file?.closest('.card');
+  const note=card?.querySelector('p.muted');
+  if(note)note.textContent='La preuve est enregistrée dans le stockage partagé Supabase, dans le dossier du marché, et reste téléchargeable depuis une autre session jury.';
+})();
+
+/* Les textes extraits sont synchronisés entre postes via la clé déjà incluse dans JURY_SYNC_KEYS. */
+restoreDceExtractedForCurrentMarket = function(){
+  const key=$('analysis-market')?.value;if(!key)return;
+  try{
+    const shared=JSON.parse(localStorage.getItem('solsouple-dce-extracted')||'{}');
+    const perMarket=shared[key]||JSON.parse(localStorage.getItem('solsouple-dce-extracted-'+key)||'{}');
+    dceExtractedText=perMarket&&typeof perMarket==='object'?perMarket:{};
+  }catch(e){dceExtractedText={}}
+};
+const extractDceDocumentsWithSharedPersistence=extractDceDocuments;
+extractDceDocuments=async function(){
+  await extractDceDocumentsWithSharedPersistence();
+  const key=$('analysis-market')?.value;
+  if(key){
+    try{
+      const all=JSON.parse(localStorage.getItem('solsouple-dce-extracted')||'{}');
+      all[key]=dceExtractedText||{};
+      localStorage.setItem('solsouple-dce-extracted',JSON.stringify(all));
+      localStorage.setItem('solsouple-dce-extracted-'+key,JSON.stringify(dceExtractedText||{}));
+    }catch(e){console.error('Synchronisation des textes extraits impossible',e)}
+  }
+  buildIndividualPrompt();
+};
+</script>
