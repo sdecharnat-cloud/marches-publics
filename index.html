@@ -1495,11 +1495,11 @@ exportIndividualWord=async function(){
       '<div class="card" style="margin-top:14px"><h3>Alertes documentaires</h3><p class="muted">Contrôle des pièces enregistrées dans le navigateur courant. Une date manquante doit être vérifiée avant mobilisation.</p><div class="table"><table><thead><tr><th>Entreprise</th><th>Pièce</th><th>Validité</th><th>Statut</th></tr></thead><tbody>'+
       (allDocs.length?allDocs.map(d=>{const s=documentStatus(d.validUntil);return '<tr><td>'+invoiceEsc(d.owner)+'</td><td>'+invoiceEsc(d.type)+' — '+invoiceEsc(d.name)+'</td><td>'+invoiceEsc(d.validUntil||'À renseigner')+'</td><td><span class="badge '+(s[1]==='rose'?'rose':s[1]==='amber'?'amber':'green')+'">'+invoiceEsc(s[0])+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Aucune pièce entreprise ou sous-traitant enregistrée.</td></tr>')+
       '</tbody></table></div></div>'+
-      '<div class="cards" style="margin-top:14px">'+
+      '<h3 style="margin-top:14px">Situation de facturation</h3><div class="cards">'+
       '<div class="metric"><strong>'+invoices.length+'</strong><span>Factures enregistrées</span><small>Registre Chorus Pro</small></div>'+
       '<div class="metric '+(rejected.length?'alert':'good')+'"><strong>'+rejected.length+'</strong><span>Factures rejetées</span><small>À traiter dans Chorus Pro</small></div>'+
       '<div class="metric"><strong>'+invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</strong><span>Montant TTC saisi</span><small>Selon les montants renseignés</small></div></div>'+
-      '<div class="actions"><button class="btn" type="button" onclick="go(\\'chorus\\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\\'company\\')">Gérer les pièces entreprise</button></div>';
+      '<div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\'company\')">Gérer les pièces entreprise</button></div>';
     home.append(section);
   };
   improveDashboard();
