@@ -1379,7 +1379,7 @@ improveDashboard=function(){
    Alignement strict sur la demande métier : seuls les statuts Acceptée/Rejetée sont proposés.
    Les anciennes valeurs restent visibles comme historiques, sans être reproposées.
 */
-const CHORUS_FINAL_STATUSES=['Acceptée','Rejetée'];
+const CHORUS_FINAL_STATUSES=['Brouillon','Déposée','Mise à disposition','Complétée','Suspendue','Rejetée','Service fait','Mandatée','Mise à disposition du comptable','Comptabilisée','Mise en paiement'];
 renderInvoices=function(){
   const body=$('invoiceRows');if(!body)return;
   body.innerHTML=invoices.map((x,i)=>{
