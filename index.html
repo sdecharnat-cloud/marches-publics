@@ -614,7 +614,44 @@ const previousSaveIndividualAnalysis=saveIndividualAnalysis;saveIndividualAnalys
 const previousAddDceFiles=addDceFiles;addDceFiles=async function(){await previousAddDceFiles();renderMarketFollowUp();improveDashboard()}
 function improveDashboard(){const markets=marketBase().filter(m=>!String(m.status||'').toLowerCase().includes('clôtur'));const analyses=marketAnalyses();const analysed=markets.filter(m=>analyses[m.key]).length;const next=markets[0]||{};const missing=companyDocumentMetadata().filter(d=>!d.validUntil).length;$('home').innerHTML='<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Une vue de pilotage : ce qui doit être décidé aujourd’hui et les marchés à faire avancer.</p></div><button class="btn" type="button" onclick="openSharedDrive()">Accéder au Drive Supabase</button><button class="btn primary" onclick="go(\'followup\')">Ouvrir le suivi des marchés</button></div><div class="dashboard-focus"><div class="card"><h3>Prochaine action</h3><p style="font-size:17px;margin:6px 0"><b>'+escAttr(next.object||'Aucun marché en cours')+'</b></p><p class="muted">'+escAttr(next.notes||'Ajoutez un marché depuis la veille.')+'</p><div class="actions"><button class="btn primary" onclick="openMarketAnalysis(\''+(next.key||'')+'\')">Analyser ce marché</button><button class="btn" onclick="go(\'veille\')">Consulter la veille</button></div></div><div class="card"><h3>État du portefeuille</h3><div class="details"><b>Marchés suivis</b><span>'+markets.length+'</span></div><div class="details"><b>Analyses DCE lancées</b><span>'+analysed+'</span></div><div class="details"><b>Pièces entreprise à dater</b><span>'+missing+'</span></div><div class="details"><b>Sous-traitant</b><span>SAPOSE à mobiliser si nécessaire</span></div></div></div><div class="card" style="margin-top:14px"><h3>À traiter</h3><div class="table"><table><thead><tr><th>Marché</th><th>Échéance</th><th>État</th><th>Prochaine action</th><th></th></tr></thead><tbody>'+markets.slice(0,4).map(m=>'<tr><td><b>'+escAttr(m.object)+'</b><br><span class="muted">'+escAttr(m.buyer||'Acheteur à préciser')+'</span></td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><span class="badge blue">'+escAttr(m.status||'À qualifier')+'</span></td><td>'+escAttr(m.notes||'Ouvrir le DCE.')+'</td><td><button class="btn" onclick="openMarketAnalysis(\''+m.key+'\')">Traiter</button></td></tr>').join('')+'</tbody></table></div></div>'}
 refactorCompanyArea();addRequiredPiecesPanel();addSubcontractorPage();addIndividualAnalysisPanel();renderCompanyDocuments();if($('prompt'))updateCompanyPrompt();addMarketFollowUpPage();improveDashboard();
-function streamlineNavigation(){const labels={home:'Tableau de bord',veille:'Opportunités',dce:'Dossier de réponse',company:'Entreprise et pièces',chorus:'Après attribution'};Object.entries(labels).forEach(([page,label])=>{const button=$('nav').querySelector('[data-p="'+page+'"]');if(button)button.textContent=label});['candidature','planning','controle','subcontractors'].forEach(page=>{const button=$('nav').querySelector('[data-p="'+page+'"]');if(button)button.remove()});const dash=[...$('home').querySelectorAll('button')].find(b=>b.textContent.includes('suivi'));if(dash){dash.textContent='Ouvrir le dossier de réponse';dash.onclick=()=>go('dce')}const dce=$('dce');if(!dce.querySelector('#responseFlow')){const flow=document.createElement('div');flow.id='responseFlow';flow.className='card';flow.style.margin='0 0 14px';flow.innerHTML='<h3>Parcours de réponse</h3><p class="muted">Suivez les étapes dans cet ordre pour le marché sélectionné. Chaque étape conserve vos informations.</p><div class="actions"><button class="btn primary" type="button" onclick="go(\'dce\')">1. Analyser le DCE</button><button class="btn" type="button" onclick="go(\'company\')">2. Préparer l’entreprise et les pièces</button><button class="btn" type="button" onclick="go(\'planning\')">3. Organiser la réponse</button><button class="btn" type="button" onclick="go(\'controle\')">4. Vérifier et déposer</button></div>';dce.insertBefore(flow,dce.querySelector('.card'))}['candidature','planning','controle'].forEach((page,index)=>{const section=$(page);if(section&&!section.querySelector('.workflow-back')){const nav=document.createElement('div');nav.className='actions workflow-back';nav.innerHTML='<button class="btn" type="button" onclick="go(\'dce\')">← Retour au dossier</button>'+(index<2?'<button class="btn primary" type="button" onclick="go(\''+['planning','controle'][index]+'\')">Étape suivante →</button>':'');section.append(nav)}});const follow=$('followup');if(follow)follow.remove()}
+function streamlineNavigation(){
+  const labels={
+    home:'Tableau de bord',
+    veille:'Veilles & opportunités',
+    dce:'Analyse DCE',
+    candidature:'Candidature',
+    planning:'Rétroplanning',
+    controle:'Contrôle & dépôt',
+    chorus:'Chorus Pro',
+    drive:'Stockage partagé',
+    company:'Fiche entreprise',
+    subcontractors:'Sous-traitants',
+    followup:'Suivi des marchés'
+  };
+  Object.entries(labels).forEach(([page,label])=>{
+    const button=$('nav').querySelector('[data-p="'+page+'"]');
+    if(button)button.textContent=label;
+  });
+  const dce=$('dce');
+  if(dce&&!dce.querySelector('#responseFlow')){
+    const flow=document.createElement('div');
+    flow.id='responseFlow';
+    flow.className='card';
+    flow.style.margin='0 0 14px';
+    flow.innerHTML='<h3>Parcours de réponse</h3><p class="muted">Suivez les étapes dans cet ordre pour le marché sélectionné. Chaque étape conserve vos informations.</p><div class="actions"><button class="btn primary" type="button" onclick="go(\\'dce\\')">1. Analyser le DCE</button><button class="btn" type="button" onclick="go(\\'company\\')">2. Préparer l’entreprise et les pièces</button><button class="btn" type="button" onclick="go(\\'planning\\')">3. Organiser la réponse</button><button class="btn" type="button" onclick="go(\\'controle\\')">4. Vérifier et déposer</button></div>';
+    const firstCard=dce.querySelector('.card');
+    if(firstCard)dce.insertBefore(flow,firstCard);
+  }
+  ['planning','controle'].forEach((page,index)=>{
+    const section=$(page);
+    if(section&&!section.querySelector('.workflow-back')){
+      const nav=document.createElement('div');
+      nav.className='actions workflow-back';
+      nav.innerHTML='<button class="btn" type="button" onclick="go(\\'dce\\')">← Retour au dossier</button>'+(index===0?'<button class="btn primary" type="button" onclick="go(\\'controle\\')">Étape suivante →</button>':'');
+      section.append(nav);
+    }
+  });
+}
 streamlineNavigation();
 function subDocsMetadata(){try{return JSON.parse(localStorage.getItem('solsouple-subcontractor-documents')||'{}')}catch(e){return{}}}
 function saveSubDocsMetadata(all){localStorage.setItem('solsouple-subcontractor-documents',JSON.stringify(all))}
