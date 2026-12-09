@@ -58,11 +58,7 @@ begin
     from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and (
-        policyname ilike 'jury_demo_%'
-        or coalesce(qual, '') ilike '%solsouple%'
-        or coalesce(with_check, '') ilike '%solsouple%'
-      )
+      and policyname ilike 'jury_demo_%'
   loop
     execute format('drop policy %I on storage.objects', p.policyname);
   end loop;
