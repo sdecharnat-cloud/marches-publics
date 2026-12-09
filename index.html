@@ -395,7 +395,7 @@ async function listDceFolder(prefix,depth=0){
   return found;
 }
 async function refreshDceFiles(){
-  const prefix='01_Marches/'+marketStorageFolder()+'/';
+  const prefix='01_Marches/'+marketStorageFolder()+'/01_DCE/';
   dceRemoteFiles=await listDceFolder(prefix);
   renderDceFiles();
   return dceRemoteFiles;
@@ -1242,6 +1242,7 @@ company,
 /* FIX-RS7139-REPORT-SECTIONS-20261207 */
 const exportIndividualWordRS7139Base=exportIndividualWord;
 exportIndividualWord=function(){
+  if(typeof restoreDceExtractedForCurrentMarket==='function')restoreDceExtractedForCurrentMarket();
   const key=$('analysis-market')?.value||'';
   const market=marketBase().find(m=>m.key===key)||{};
   const saved=marketAnalyses()[key]||{};
