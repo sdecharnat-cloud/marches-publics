@@ -1457,3 +1457,109 @@ const saveInvoicesBeforeDashboard=saveInvoices;
 saveInvoices=function(){saveInvoicesBeforeDashboard();renderDashboardInvoiceSummary()};
 renderDashboardInvoiceSummary();
 </script>
+
+<script>
+
+
+/* FIX-SUBMISSION-FILES-SHARED-20261209
+   Les pièces finales et les pièces de checklist doivent être disponibles sur les deux postes jury.
+   Supabase Storage conserve les binaires ; les métadonnées restent dans les clés déjà synchronisées.
+*/
+function submissionSharedPath(key,id,name){
+  return '01_Marches/'+marketStorageFolderForKey(key)+'/03_Reponse/'+safeStorageName(id)+'_'+safeStorageName(name);
+}
+async function deleteSubmissionSharedFile(path){
+  if(!path)return;
+  await storageRequest('/object/'+SUPABASE_BUCKET,{
+    method:'DELETE',
+    headers:storageHeaders({'Content-Type':'application/json'}),
+    body:JSON.stringify({prefixes:[path]})
+  });
+}
+addSubmissionFiles=async function(){
+  const key=currentSubmissionKey(),files=[...$('submission-files').files];
+  if(!key){alert('Sélectionnez le marché concerné.');return}
+  if(!files.length){alert('Sélectionnez au moins un fichier final.');return}
+  const all=submissionFiles();all[key]=all[key]||[];
+  const added=[];
+  try{
+    for(const file of files){
+      const id='submission-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+      const storagePath=submissionSharedPath(key,id,file.name);
+      await uploadSharedFile(file,storagePath);
+      added.push({id,name:file.name,size:file.size,storagePath,marketKey:key});
+    }
+    all[key].push(...added);
+    saveSubmissionFiles(all);
+    $('submission-files').value='';
+    renderSubmissionFiles();renderTrackedMarkets();improveDashboard();
+  }catch(e){
+    for(const item of added){try{await deleteSubmissionSharedFile(item.storagePath)}catch(cleanupError){console.warn(cleanupError)}}
+    alert('Enregistrement des fichiers dans Supabase impossible : '+e.message);
+  }
+};
+downloadSubmissionFile=async function(index){
+  const key=currentSubmissionKey(),item=(submissionFiles()[key]||[])[index];if(!item)return;
+  try{
+    if(item.storagePath){await downloadSharedFile(item.storagePath,item.name);return}
+    const db=await submissionDb(),req=db.transaction('files','readonly').objectStore('files').get(item.id);
+    req.onsuccess=()=>{if(!req.result){alert('Ancien fichier local indisponible sur cet ordinateur. Ajoutez-le à nouveau pour le partager avec le jury.');return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  }catch(e){alert('Lecture du fichier impossible : '+e.message)}
+};
+removeSubmissionFile=async function(index){
+  if(!confirm('Retirer ce fichier final du pli ?'))return;
+  const key=currentSubmissionKey(),all=submissionFiles(),item=(all[key]||[])[index];if(!item)return;
+  try{
+    if(item.storagePath)await deleteSubmissionSharedFile(item.storagePath);
+    all[key].splice(index,1);saveSubmissionFiles(all);
+    try{const db=await submissionDb();db.transaction('files','readwrite').objectStore('files').delete(item.id)}catch(e){}
+    renderSubmissionFiles();renderTrackedMarkets();improveDashboard();
+  }catch(e){alert('Suppression du fichier impossible : '+e.message)}
+};
+attachPieceFile=async function(index){
+  const key=currentSubmissionKey(),input=$('submission-piece-file-'+index),file=input?.files[0];
+  if(!key||!file){alert('Sélectionnez le fichier final de cette pièce.');return}
+  const id='piece-'+key+'-'+index+'-'+Date.now();
+  const storagePath=submissionSharedPath(key,id,file.name);
+  try{
+    await uploadSharedFile(file,storagePath);
+    const all=pieceAttachmentMetadata();all[key]=all[key]||{};
+    const previous=all[key][index];
+    all[key][index]={id,name:file.name,size:file.size,storagePath,marketKey:key};
+    savePieceAttachmentMetadata(all);
+    if(previous?.storagePath){try{await deleteSubmissionSharedFile(previous.storagePath)}catch(e){console.warn('Ancienne pièce conservée dans Supabase :',e)}}
+    const requirements=submissionRequirements(),state=submissionState(key);
+    state.items[index]=state.items[index]||{};state.items[index].ready=true;
+    requirements[key]=state;saveSubmissionRequirements(requirements);
+    renderSubmissionChecklist();renderTrackedMarkets();improveDashboard();
+  }catch(e){alert('Enregistrement de la pièce dans Supabase impossible : '+e.message)}
+};
+downloadPieceFile=async function(index){
+  const key=currentSubmissionKey(),item=attachmentForPiece(key,index);if(!item)return;
+  try{
+    if(item.storagePath){await downloadSharedFile(item.storagePath,item.name);return}
+    const db=await submissionDb(),req=db.transaction('files','readonly').objectStore('files').get(item.id);
+    req.onsuccess=()=>{if(!req.result){alert('Ancienne pièce locale indisponible sur cet ordinateur. Ajoutez-la à nouveau pour la partager avec le jury.');return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  }catch(e){alert('Lecture de la pièce impossible : '+e.message)}
+};
+removePieceFile=async function(index){
+  const key=currentSubmissionKey(),all=pieceAttachmentMetadata(),item=all[key]?.[index];if(!item)return;
+  if(!confirm('Retirer ce document du pli sélectionné ?'))return;
+  try{
+    if(item.storagePath)await deleteSubmissionSharedFile(item.storagePath);
+    delete all[key][index];savePieceAttachmentMetadata(all);
+    try{const db=await submissionDb();db.transaction('files','readwrite').objectStore('files').delete(item.id)}catch(e){}
+    const requirements=submissionRequirements(),state=submissionState(key);
+    state.items[index]=state.items[index]||{};state.items[index].ready=false;
+    requirements[key]=state;saveSubmissionRequirements(requirements);
+    renderSubmissionChecklist();renderTrackedMarkets();improveDashboard();
+  }catch(e){alert('Suppression de la pièce impossible : '+e.message)}
+};
+(function updateSubmissionStorageLabel(){
+  const input=$('submission-files'),card=input?.closest('.card'),note=card?.querySelector('p.muted');
+  if(note)note.textContent='Les fichiers finaux sont enregistrés dans le stockage partagé Supabase, dans le dossier du marché, et restent accessibles depuis une autre session jury.';
+})();
+
+</script>
