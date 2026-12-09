@@ -360,7 +360,9 @@ function safeStorageName(name){
 function marketStorageFolder(){
   const market=marketBase().find(m=>m.key===$('analysis-market')?.value)||{};
   if(market.key==='case-leon-moussinac')return 'LEON_MOUSSINAC';
-  return safeStorageName(market.reference||market.key||'marche-sans-reference');
+  const reference=String(market.reference||'').trim();
+  const usableReference=reference&&!/^[-–—]+$/.test(reference)?reference:'';
+  return safeStorageName(usableReference||market.key||'marche-sans-reference');
 }
 function storageHeaders(extra={}){
   const token=window.__juryAccessToken;
@@ -1445,8 +1447,7 @@ prepareIndividualAnalysis=function(){
   }catch(e){}
 })();
 
-</script></body></html>
-
+</script>
 
 <script>
 
@@ -2260,3 +2261,5 @@ improveDashboard=function(){
 };
 improveDashboard();
 </script>
+</body>
+</html>
