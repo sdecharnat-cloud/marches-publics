@@ -1115,6 +1115,18 @@ prepareIndividualAnalysis=function(){
     // Le compte jury peut consulter et télécharger les deux espaces autorisés.
     let migrated=0,unavailable=0,migrationErrors=[];
     try{
+      const docs=typeof companyDocumentMetadata==='function'?companyDocumentMetadata():[];
+      const db=await documentDb();
+      for(const item of docs){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='00_Socle_Entreprise/'+companyFolderForType(item.type)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}else{unavailable++}}
+      saveCompanyDocumentMetadata(docs);
+    }catch(e){migrationErrors.push('Socle entreprise : '+e.message);console.warn('Migration du socle entreprise :',e)}
+    try{
+      const all=typeof subDocsMetadata==='function'?subDocsMetadata():{};
+      const db=await subDocsDb();
+      for(const [profileId,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='00_Socle_Entreprise/10_Sous_traitant/'+safeStorageName(profileId)+'/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}else{unavailable++}}}
+      saveSubDocsMetadata(all);
+    }catch(e){migrationErrors.push('Pièces SAPOSE : '+e.message);console.warn('Migration des pièces SAPOSE :',e)}
+    try{
       const all=typeof depositProofMetadata==='function'?depositProofMetadata():{};const db=await depositProofDb();
       for(const [marketKey,items] of Object.entries(all)){for(const item of items||[]){if(item.storagePath)continue;const req=db.transaction('files','readonly').objectStore('files').get(item.id);const record=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});if(record&&record.blob){item.storagePath='01_Marches/'+marketStorageFolderForKey(marketKey)+'/04_Depots/'+safeStorageName(item.id)+'_'+safeStorageName(item.name);await uploadSharedFile(record.blob,item.storagePath);migrated++}else{unavailable++}}}
       if(Object.keys(all).length){saveDepositProofMetadata(all)}
