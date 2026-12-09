@@ -1846,7 +1846,7 @@ async function browseSharedDrive(prefix){
   list.innerHTML='<p class="muted">Chargement du stockage partagé…</p>';
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
-    if(sharedDrivePrefix && !['00_Socle_Entreprise/','01_Marches/','01_Marches/LEON_MOUSSINAC/'].some(p=>sharedDrivePrefix.startsWith(p)))throw new Error('Ce dossier est hors du périmètre de consultation jury.');
+    const allowedDrivePath=sharedDrivePrefix.startsWith('00_Socle_Entreprise/')||sharedDrivePrefix==='01_Marches/'||sharedDrivePrefix.startsWith('01_Marches/LEON_MOUSSINAC/');if(sharedDrivePrefix&&!allowedDrivePath)throw new Error('Ce dossier est hors du périmètre de consultation jury.');
     const data=await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:sharedDrivePrefix,limit:200,offset:0,sortBy:{column:'name',order:'asc'}})});
     const entries=(data||[]).filter(x=>x&&x.name).sort((a,b)=>(!!b.id)-(!!a.id)||a.name.localeCompare(b.name,'fr'));
     list.innerHTML='';
