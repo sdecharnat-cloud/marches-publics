@@ -22,13 +22,18 @@ Les identifiants doivent être communiqués uniquement aux personnes autorisées
 
 Pour une démonstration avec un identifiant partagé, tous les membres du jury utilisent ce compte. Pour une utilisation réelle, préférer un compte distinct par personne.
 
+## Structure de classement conservée
+
+- `00_Socle_Entreprise/` : bibliothèque permanente Solsouple (présentation, références, Kbis, RIB, attestations, comptes, assurance, mémoire technique de base, sous-traitant, DUME générique). Ce socle n'est pas accessible au compte jury.
+- `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé, seul répertoire visible par le compte jury.
+
 ## Fonctionnement prévu
 
 - Connexion via Supabase Auth ; aucun mot de passe n'est stocké dans le code source.
 - Données métier partagées dans `jury_shared_state`, avec rafraîchissement périodique entre postes.
 - Fichiers DCE, suivi, réponses et preuves de dépôt sous `01_Marches/LEON_MOUSSINAC/`.
 - Le socle permanent entreprise et les justificatifs de référence SAPOSE restent sous `00_Socle_Entreprise/` et ne sont pas accessibles au compte jury. Les copies nécessaires à une candidature doivent être jointes au dossier du marché.
-- Les anciens fichiers présents dans IndexedDB sur le poste qui se connecte sont transférés vers le bucket lorsqu'ils sont retrouvés.
+- Les anciens fichiers DCE, réponses et preuves de dépôt présents dans IndexedDB sont transférés vers le dossier du marché lorsqu'ils sont retrouvés. Les bibliothèques permanentes entreprise et SAPOSE restent locales / dans le socle `00_Socle_Entreprise` et ne sont pas synchronisées avec le jury.
 - Les données d'accès aux plateformes d'achat ne sont pas incluses dans la synchronisation partagée.
 
 ## Limites à valider avant ouverture au jury
