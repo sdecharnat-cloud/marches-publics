@@ -21,6 +21,10 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 - Le bouton « Lancer l'analyse » prépare désormais le prompt visible et n'appelle pas d'API IA payante.
 - Le courrier de questions à l'acheteur et l'analyse DCE peuvent être exportés au format Word compatible.
 - La matrice de coordination Cr9 a été ajoutée au rétroplanning : intervenant, rôle, dates, contrôle, statut, preuve et commentaire. Elle est incluse dans la synchronisation partagée.
+- Une fiche AAPC Cr3 structurée permet de saisir les caractéristiques de l'avis, la pièce source, la rubrique, la page et la validation humaine.
+- Le suivi de conformité Cr12 permet désormais de tracer la source/article/page, le résultat, le contrôleur, la date, la correction et la preuve.
+- Le module sous-traitants explicite la différence entre candidat seul, sous-traitance et groupement, ainsi que le choix prévu pour Léon Moussinac.
+- La qualification des avis Cr2 invite désormais à documenter le motif de sélection ou d'écartement.
 - Le rétroplanning précise les dépendances et marges, notamment l'attente de toutes les réponses de l'acheteur avant la formalisation d'une décision positive.
 - Les politiques Storage du compte jury ont été alignées sur les chemins réellement utilisés :
   - `01_Marches/2027_02_LeHavre_21AT-MUTCV-0744-P/`
@@ -33,17 +37,17 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 | Critère | Couverture dans l'application | Reste à démontrer |
 |---|---|---|
 | Cr1 — Profils de veille | Profils BOAMP / AW Solutions, recherches manuelles et accès plateformes visibles. | Captures ou preuves des filtres et alertes réellement configurés sur les plateformes ; tester la recherche BOAMP en direct. |
-| Cr2 — Pertinence des avis | Registre des opportunités, statuts, actions et notes. | Motiver explicitement les avis retenus et écartés au regard de l'activité, des capacités, de la zone, du montant et du calendrier. |
-| Cr3 — Analyse AAPC | Informations de l'avis présentes dans le dossier et rubriques prévues dans le prompt. | Compléter une fiche AAPC sourcée avec article/rubrique/page et contrôle humain. |
+| Cr2 — Pertinence des avis | Registre des opportunités, statuts, actions et champ de motif de qualification / d'écartement. | Renseigner les motifs réels au regard de l'activité, des capacités, de la zone, du montant et du calendrier. |
+| Cr3 — Analyse AAPC | Fiche AAPC structurée avec objet, acheteur, référence, procédure, lots, lieu, CPV, échéance, montant, plateforme, source et contrôle humain. | Renseigner la fiche à partir de l'avis réel, citer la rubrique/page et effectuer le contrôle humain. |
 | Cr4 — Analyse DCE | Import, extraction, prompt visible, synthèse, anomalies, questions, export Word et courrier acheteur. | Tester PDF, DOCX et XLSX ; vérifier les sources et pages citées ; relire humainement les constats et le rapport exporté. |
 | Cr5 — Pièces de candidature | Matrice de pièces, sélection par marché, pièces disponibles et fichiers rattachés. | Vérifier chaque exigence au regard du RC réel et distinguer obligatoire, conditionnel et non demandé. |
 | Cr6 — Dossier dématérialisé | Bibliothèque, classement par marché, stockage Supabase et téléchargements prévus. | Exécuter le SQL, tester lecture/téléchargement et synchronisation depuis deux postes ; contrôler versions et accessibilité. |
 | Cr7 — Formalisme de candidature | Choix DUME ou DC1/DC2 et checklist rattachée au marché. | Justifier le choix au regard du RC et contrôler que seules les pièces requises sont sélectionnées. |
-| Cr8 — Forme de candidature | Solsouple est le candidat principal ; SAPOSE est prévue uniquement comme sous-traitant complémentaire. | Formaliser dans le dossier pourquoi le candidat seul / la sous-traitance est retenu et distinguer ce choix du groupement. |
+| Cr8 — Forme de candidature | Le module distingue candidat seul, sous-traitance et groupement ; le cas indique Solsouple candidat unique et SAPOSE sous-traitant potentiel. | Confirmer le choix dans le RC et compléter le périmètre, les capacités et les pièces de SAPOSE si mobilisée. |
 | Cr9 — Coordination | Matrice ajoutée au rétroplanning avec intervenant, responsabilité, demande, échéance, réception, contrôle et preuve. | Renseigner les contributions réellement prévues pour le cas et vérifier la synchronisation entre deux postes. |
 | Cr10 — Rétroplanning | Jalons calculés depuis la date limite, responsables, cases d'avancement, dépendances et marges affichées. | Vérifier les dates réelles du RC, la date limite des questions, les délais fournisseurs et la marge de dépôt. |
 | Cr11 — Dépôt électronique | Plateforme, date/heure, fichiers finaux, accusé et preuve de dépôt. | Faire un dépôt de démonstration ou une simulation clairement identifiée, puis contrôler l'accusé et son archivage. |
-| Cr12 — Conformité | Checklist de contrôle, exigences du marché, anomalies et actions de correction. | Renforcer la traçabilité source/article/page, contrôleur, date, résultat, correction et preuve pour chaque contrôle. |
+| Cr12 — Conformité | Checklist avec source/article/page, résultat, contrôleur, date, correction et preuve pour chaque point. | Renseigner les contrôles réellement effectués, corriger les écarts et conserver les preuves. |
 | Cr13 — Chorus Pro | Registre de factures, recherche/suivi manuel, lien Chorus Pro et statuts de cycle de vie. | Tester la procédure de dépôt et de recherche dans Chorus Pro avec des données de démonstration ; vérifier le statut exact retourné. |
 
 ## Sécurité et espace jury Supabase
