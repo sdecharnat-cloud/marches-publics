@@ -340,6 +340,8 @@ const SUPABASE_URL='https://tmcjhhdxpvygqxrcbptx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_iNtLZtB4xS8xvMboyQLcBA_no-eaOuZ';
 const SUPABASE_BUCKET='solsouple';
 let dceRemoteFiles=[];
+function dceFilesMetadata(){try{return JSON.parse(localStorage.getItem('solsouple-dce-files')||'{}')}catch(e){return{}}}
+function saveDceFilesMetadata(data){localStorage.setItem('solsouple-dce-files',JSON.stringify(data))}
 function safeStorageName(name){
   const parts=String(name||'document').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'_').replace(/^\\.+/,'').slice(0,150);
   return parts||'document';
@@ -395,8 +397,10 @@ async function listDceFolder(prefix,depth=0){
   return found;
 }
 async function refreshDceFiles(){
+  const marketKey=$('analysis-market')?.value||'';
   const prefix='01_Marches/'+marketStorageFolder()+'/01_DCE/';
   dceRemoteFiles=await listDceFolder(prefix);
+  if(marketKey){const all=dceFilesMetadata();all[marketKey]=dceRemoteFiles.map(file=>({name:file.name,path:file.path,size:file.size,type:file.type}));saveDceFilesMetadata(all)}
   renderDceFiles();
   return dceRemoteFiles;
 }
@@ -986,7 +990,7 @@ prepareIndividualAnalysis=function(){
     'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
     'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
-    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-planning-states'
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-planning-states'
   ];
   const SESSION_KEY='jury-demo-auth-session';
   let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
@@ -1030,7 +1034,7 @@ prepareIndividualAnalysis=function(){
   }
   function mergeLocalFileMetadata(localSnapshot,remotePayload){
     const merged={...(remotePayload||{})};
-    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted'];
+    const keys=['solsouple-company-documents','solsouple-subcontractor-documents','solsouple-deposit-proofs','solsouple-submission-files','solsouple-submission-piece-files','solsouple-dce-extracted','solsouple-dce-files'];
     for(const key of keys){
       if(!localSnapshot||localSnapshot[key]===undefined)continue;
       try{
