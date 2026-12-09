@@ -27,9 +27,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 - La qualification des avis Cr2 invite désormais à documenter le motif de sélection ou d'écartement.
 - Le rétroplanning précise les dépendances et marges, notamment l'attente de toutes les réponses de l'acheteur avant la formalisation d'une décision positive.
 - Les politiques Storage du compte jury ont été alignées sur le périmètre convenu :
-  - `01_Marches/LEON_MOUSSINAC/`
-  - `02_Entreprise/Solsouple/`
-  - `03_Sous-traitants/`
+  - `01_Marches/LEON_MOUSSINAC/` uniquement. Le socle `00_Socle_Entreprise/` est exclu du périmètre jury.
 - La documentation indique explicitement que le SQL doit être réexécuté dans Supabase. Il n'est pas considéré comme appliqué tant que cette opération n'a pas été faite.
 
 ## Matrice RS7139 — état de couverture
