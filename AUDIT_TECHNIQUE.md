@@ -26,6 +26,7 @@ Ne pas présenter les éléments marqués « test réel requis » comme validés
 - Le module sous-traitants explicite la différence entre candidat seul, sous-traitance et groupement, ainsi que le choix prévu pour Léon Moussinac.
 - La qualification des avis Cr2 invite désormais à documenter le motif de sélection ou d'écartement.
 - Le rétroplanning précise les dépendances et marges, notamment l'attente de toutes les réponses de l'acheteur avant la formalisation d'une décision positive.
+- Le bouton « Explorer le Drive Supabase » est réinjecté dans le tableau de bord final ; il ouvre l’explorateur des deux espaces autorisés.
 - Les politiques Storage du compte jury ont été alignées sur le périmètre convenu :
   - `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Le jury consulte et télécharge les pièces permanentes Solsouple / SAPOSE et les documents du marché.
 - La documentation indique explicitement que le SQL doit être réexécuté dans Supabase. Il n'est pas considéré comme appliqué tant que cette opération n'a pas été faite.
