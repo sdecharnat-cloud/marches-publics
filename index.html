@@ -1004,6 +1004,9 @@ prepareIndividualAnalysis=function(){
       if(typeof renderIndividualAnalysis==='function')renderIndividualAnalysis();
       if(typeof renderInvoices==='function')renderInvoices();
       if(typeof renderInvoiceEvents==='function')renderInvoiceEvents();
+      if(typeof renderSubmissionPage==='function')renderSubmissionPage();
+      if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
+      if(typeof renderPlanning==='function')renderPlanning();
       if(typeof improveDashboard==='function')improveDashboard();
     }finally{pauseSync=false}
   }
