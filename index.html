@@ -1846,7 +1846,7 @@ async function browseSharedDrive(prefix){
   list.innerHTML='<p class="muted">Chargement du stockage partagé…</p>';
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
-    if(sharedDrivePrefix && !['00_Socle_Entreprise/','01_Marches/LEON_MOUSSINAC/'].some(p=>sharedDrivePrefix.startsWith(p)))throw new Error('Ce dossier est hors du périmètre de consultation jury.');
+    if(sharedDrivePrefix && !['00_Socle_Entreprise/','01_Marches/','01_Marches/LEON_MOUSSINAC/'].some(p=>sharedDrivePrefix.startsWith(p)))throw new Error('Ce dossier est hors du périmètre de consultation jury.');
     const data=await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:sharedDrivePrefix,limit:200,offset:0,sortBy:{column:'name',order:'asc'}})});
     const entries=(data||[]).filter(x=>x&&x.name).sort((a,b)=>(!!b.id)-(!!a.id)||a.name.localeCompare(b.name,'fr'));
     list.innerHTML='';
@@ -1878,7 +1878,7 @@ function openSharedDrive(){
     document.getElementById('home').appendChild(panel);
     document.getElementById('shared-drive-close').addEventListener('click',()=>panel.remove());
     document.getElementById('shared-drive-root').addEventListener('click',()=>browseSharedDrive(''));
-    document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();const parent=parts.join('/')+'/';browseSharedDrive(parent==='01_Marches/'?'':parent)});
+    document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();browseSharedDrive(parts.length?parts.join('/')+'/':'')});
   }
   panel.scrollIntoView({behavior:'smooth',block:'start'});browseSharedDrive('');
 }
