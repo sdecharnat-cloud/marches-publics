@@ -1495,10 +1495,11 @@ exportIndividualWord=async function(){
       '<div class="card" style="margin-top:14px"><h3>Alertes documentaires</h3><p class="muted">Contrôle des pièces enregistrées dans le navigateur courant. Une date manquante doit être vérifiée avant mobilisation.</p><div class="table"><table><thead><tr><th>Entreprise</th><th>Pièce</th><th>Validité</th><th>Statut</th></tr></thead><tbody>'+
       (allDocs.length?allDocs.map(d=>{const s=documentStatus(d.validUntil);return '<tr><td>'+invoiceEsc(d.owner)+'</td><td>'+invoiceEsc(d.type)+' — '+invoiceEsc(d.name)+'</td><td>'+invoiceEsc(d.validUntil||'À renseigner')+'</td><td><span class="badge '+(s[1]==='rose'?'rose':s[1]==='amber'?'amber':'green')+'">'+invoiceEsc(s[0])+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Aucune pièce entreprise ou sous-traitant enregistrée.</td></tr>')+
       '</tbody></table></div></div>'+
-      '<div class="card" style="margin-top:14px"><h3>Situation de facturation</h3><p class="muted">Synthèse issue du registre de factures : '+invoices.length+' facture(s) enregistrée(s), dont '+rejected.length+' rejetée(s). Le montant est calculé uniquement à partir des montants saisis ; « Mise en paiement » signifie que l’ordre de virement a été envoyé, pas que le règlement est reçu.</p>'+
-      '<div class="table"><table><thead><tr><th>Facture</th><th>Période / situation</th><th>Montant TTC saisi</th><th>Date de dépôt</th><th>Statut</th><th>Date du règlement effectif (confirmée)</th></tr></thead><tbody>'+
-      (invoices.length?invoices.map(x=>'<tr><td>'+invoiceEsc(x.number||'À numéroter')+'</td><td>'+invoiceEsc(x.period||'—')+'</td><td>'+((Number(x.ht)||0)+(Number(x.vat)||0)).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</td><td>'+invoiceEsc(x.depositDate||'—')+'</td><td>'+invoiceEsc(x.status)+'</td><td>'+invoiceEsc(x.paidDate||'—')+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Aucune facture enregistrée.</td></tr>')+
-      '</tbody></table></div><div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\'company\')">Gérer les pièces entreprise</button></div></div>';
+      '<div class="cards" style="margin-top:14px">'+
+      '<div class="metric"><strong>'+invoices.length+'</strong><span>Factures enregistrées</span><small>Registre Chorus Pro</small></div>'+
+      '<div class="metric '+(rejected.length?'alert':'good')+'"><strong>'+rejected.length+'</strong><span>Factures rejetées</span><small>À traiter dans Chorus Pro</small></div>'+
+      '<div class="metric"><strong>'+invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</strong><span>Montant TTC saisi</span><small>Selon les montants renseignés</small></div></div>'+
+      '<div class="actions"><button class="btn" type="button" onclick="go(\\'chorus\\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\\'company\\')">Gérer les pièces entreprise</button></div>';
     home.append(section);
   };
   improveDashboard();
@@ -1689,12 +1690,14 @@ removeDepositProof=async function(marketKey,index){
 
 /* Synthèse factures réelle dans le tableau de bord, sans métriques fictives. */
 function renderDashboardInvoiceSummary(){
-  const home=$('home');if(!home)return;
+  const chorus=$('chorus');if(!chorus)return;
+  const oldDashboardCard=$('dashboard-invoice-summary');
+  if(oldDashboardCard)oldDashboardCard.remove();
   let card=$('dashboard-invoice-summary');
   if(!card){
-    card=document.createElement('div');card.id='dashboard-invoice-summary';card.className='card';card.style.marginTop='14px';
-    const hero=home.querySelector('.hero');
-    if(hero)hero.insertAdjacentElement('afterend',card);else home.prepend(card);
+    card=document.createElement('div');card.id='dashboard-invoice-summary';card.className='card';card.style.margin='14px 0';
+    const lead=chorus.querySelector('.lead');
+    if(lead)lead.insertAdjacentElement('afterend',card);else chorus.prepend(card);
   }
   const total=invoices.length;
   const available=invoices.filter(x=>x.status==='Mise à disposition').length;
