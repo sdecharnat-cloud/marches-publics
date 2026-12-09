@@ -1372,3 +1372,85 @@ improveDashboard=function(){
   }
 };
 </script>
+
+
+<script>
+/* FINAL-QA-CHORUS-PROOFS-DASHBOARD-20261209
+   Alignement strict sur la demande métier : seuls les statuts Acceptée/Rejetée sont proposés.
+   Les anciennes valeurs restent visibles comme historiques, sans être reproposées.
+*/
+const CHORUS_FINAL_STATUSES=['Acceptée','Rejetée'];
+renderInvoices=function(){
+  const body=$('invoiceRows');if(!body)return;
+  body.innerHTML=invoices.map((x,i)=>{
+    const legacy=x.status&&!CHORUS_FINAL_STATUSES.includes(x.status)
+      ?'<option value="'+invoiceEsc(x.status)+'" selected disabled>'+invoiceEsc(x.status)+' (historique)</option>':'';
+    return '<tr>'+
+      '<td><input value="'+invoiceEsc(x.number)+'" placeholder="N° facture" onchange="editInvoice('+i+',\'number\',this.value)"></td>'+
+      '<td><input value="'+invoiceEsc(x.period)+'" placeholder="Période / situation" onchange="editInvoice('+i+',\'period\',this.value)"></td>'+
+      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.ht)+'" onchange="editInvoice('+i+',\'ht\',this.value)"></td>'+
+      '<td><input type="number" step="0.01" value="'+invoiceEsc(x.vat)+'" onchange="editInvoice('+i+',\'vat\',this.value)"></td>'+
+      '<td><input type="date" value="'+invoiceEsc(x.depositDate)+'" onchange="editInvoice('+i+',\'depositDate\',this.value)"></td>'+
+      '<td><select aria-label="Statut Chorus Pro" onchange="editInvoice('+i+',\'status\',this.value)">'+
+        '<option value="" '+(!x.status?'selected':'')+'>Sélectionner</option>'+legacy+
+        CHORUS_FINAL_STATUSES.map(v=>'<option value="'+v+'" '+(x.status===v?'selected':'')+'>'+v+'</option>').join('')+
+      '</select></td>'+
+      '<td><input type="date" value="'+invoiceEsc(x.paidDate)+'" onchange="editInvoice('+i+',\'paidDate\',this.value)"></td>'+
+      '<td><input value="'+invoiceEsc(x.reference)+'" placeholder="Référence / motif" onchange="editInvoice('+i+',\'reference\',this.value)"></td>'+
+      '<td><button class="btn" onclick="removeInvoice('+i+')">Supprimer</button></td></tr>';
+  }).join('');
+};
+addInvoice=function(){
+  invoices.push({number:'',period:'',ht:'',vat:'',depositDate:'',status:'',paidDate:'',reference:''});
+  renderInvoices();saveInvoices();renderDashboardInvoiceSummary();
+};
+
+/* API Storage : l'endpoint de suppression attend la propriété "prefixes". */
+removeDepositProof=async function(marketKey,index){
+  if(!confirm('Retirer cette preuve de dépôt de l’espace partagé ?'))return;
+  const all=depositProofMetadata(),item=(all[marketKey]||[])[index];if(!item)return;
+  try{
+    if(item.storagePath){
+      await storageRequest('/object/'+SUPABASE_BUCKET,{
+        method:'DELETE',
+        headers:storageHeaders({'Content-Type':'application/json'}),
+        body:JSON.stringify({prefixes:[item.storagePath]})
+      });
+    }
+    all[marketKey].splice(index,1);saveDepositProofMetadata(all);
+    try{const db=await depositProofDb();db.transaction('files','readwrite').objectStore('files').delete(item.id)}catch(e){}
+    renderDepositProofs();
+    if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
+    if(typeof improveDashboard==='function')improveDashboard();
+  }catch(e){alert('Suppression de la preuve impossible : '+e.message)}
+};
+
+/* Synthèse factures réelle dans le tableau de bord, sans métriques fictives. */
+function renderDashboardInvoiceSummary(){
+  const home=$('home');if(!home)return;
+  let card=$('dashboard-invoice-summary');
+  if(!card){
+    card=document.createElement('div');card.id='dashboard-invoice-summary';card.className='card';card.style.marginTop='14px';
+    const focus=home.querySelector('.dashboard-focus');
+    if(focus)focus.insertAdjacentElement('afterend',card);else home.appendChild(card);
+  }
+  const total=invoices.length;
+  const accepted=invoices.filter(x=>x.status==='Acceptée').length;
+  const rejected=invoices.filter(x=>x.status==='Rejetée').length;
+  const amount=invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0);
+  card.innerHTML='<h3>Suivi Chorus Pro</h3><div class="details"><b>Factures enregistrées</b><span>'+total+'</span></div>'+
+    '<div class="details"><b>Acceptées</b><span>'+accepted+'</span></div>'+
+    '<div class="details"><b>Rejetées</b><span>'+rejected+'</span></div>'+
+    '<div class="details"><b>Montant TTC saisi</b><span>'+amount.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</span></div>'+
+    '<p class="muted" style="margin-top:8px">Synthèse calculée à partir des factures réellement enregistrées. Les montants ne constituent pas un rapprochement bancaire.</p>';
+}
+const improveDashboardWithInvoiceSummary=improveDashboard;
+improveDashboard=function(){improveDashboardWithInvoiceSummary();renderDashboardInvoiceSummary()};
+const editInvoiceBeforeDashboard=editInvoice;
+editInvoice=function(i,k,v){editInvoiceBeforeDashboard(i,k,v);renderDashboardInvoiceSummary()};
+const removeInvoiceBeforeDashboard=removeInvoice;
+removeInvoice=function(i){removeInvoiceBeforeDashboard(i);renderDashboardInvoiceSummary()};
+const saveInvoicesBeforeDashboard=saveInvoices;
+saveInvoices=function(){saveInvoicesBeforeDashboard();renderDashboardInvoiceSummary()};
+renderDashboardInvoiceSummary();
+</script>
