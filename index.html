@@ -265,7 +265,7 @@ function addMarketSearchPanel(){
   $('veille').append(card);renderMarketBase();
 }
 addMarketSearchPanel();
-function companyDocumentMetadata(){try{return JSON.parse(localStorage.getItem('solsouple-company-documents')||'[]')}catch(e){return[]}}
+function companyDocumentMetadata(){let local=[];try{local=JSON.parse(localStorage.getItem('solsouple-company-documents')||'[]')}catch(e){}const all=[...(window.companyRemoteDocuments||[]),...local];const seen=new Set();return all.filter(d=>{const key=d.storagePath||d.id;if(seen.has(key))return false;seen.add(key);return true})}
 function saveCompanyDocumentMetadata(items){localStorage.setItem('solsouple-company-documents',JSON.stringify(items))}
 function documentDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('solsouple-company-files',1);req.onupgradeneeded=()=>req.result.createObjectStore('files',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function documentStatus(date){if(!date)return ['Date de validité manquante','rose'];const days=Math.ceil((new Date(date+'T23:59:59')-new Date())/86400000);if(days<0)return ['Expirée','rose'];if(days<=30)return ['Expire dans '+days+' j','amber'];return ['Valide jusqu’au '+new Date(date+'T12:00:00').toLocaleDateString('fr-FR'),'green']}
@@ -284,7 +284,7 @@ function companyFolderForType(type){const t=String(type||'').toLowerCase();if(t.
 function companyDocumentsSummary(){const docs=companyDocumentMetadata();return docs.length?docs.map(d=>d.type+' : '+d.name+' — '+documentStatus(d.validUntil)[0]).join(' | '):'[aucune pièce enregistrée]'}
 function addCompanyDocumentPanel(){
   const card=document.createElement('div');card.className='card';card.style.marginTop='14px';
-  card.innerHTML='<h3>Pièces entreprise</h3><p class="muted">Les pièces permanentes de Solsouple sont enregistrées dans le Drive partagé `00_Socle_Entreprise` et consultables par le jury en lecture / téléchargement. Les pièces nécessaires à une candidature peuvent aussi être copiées dans le dossier du marché.</p><div class="grid"><div><label>Type de pièce</label><select id="company-doc-type"><option>Kbis</option><option>Attestation fiscale</option><option>Attestation URSSAF</option><option>Assurance responsabilité civile</option><option>RIB</option><option>Présentation de l’entreprise</option><option>Références travaux</option><option>Compte de résultat</option><option>Mémoire technique type</option><option>DUME générique</option><option>Certificat / qualification</option><option>Autre</option></select></div><div><label>Référence ou commentaire</label><input id="company-doc-reference" placeholder="Ex. police, exercice, référence interne"></div><div><label>Date de validité</label><input id="company-doc-valid" type="date"></div><div><label>Fichier</label><input id="company-doc-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.png,.jpg,.jpeg"></div></div><div class="actions"><button class="btn primary" type="button" onclick="addCompanyDocument()">+ Ajouter la pièce</button></div><div class="table"><table><thead><tr><th>Pièce</th><th>Référence</th><th>Validité</th><th>Statut</th><th>Fichier</th></tr></thead><tbody id="companyDocsRows"></tbody></table></div>';
+  card.innerHTML='<h3>Pièces entreprise</h3><p class="muted">Les pièces permanentes de Solsouple sont lues directement dans le Drive partagé Supabase `00_Socle_Entreprise`. Le comparatif repère les fichiers disponibles ; vous vérifiez leur contenu et leur validité puis les joignez manuellement au dossier de candidature si nécessaire.</p><div class="grid"><div><label>Type de pièce</label><select id="company-doc-type"><option>Kbis</option><option>Attestation fiscale</option><option>Attestation URSSAF</option><option>Assurance responsabilité civile</option><option>RIB</option><option>Présentation de l’entreprise</option><option>Références travaux</option><option>Compte de résultat</option><option>Mémoire technique type</option><option>DUME générique</option><option>Certificat / qualification</option><option>Autre</option></select></div><div><label>Référence ou commentaire</label><input id="company-doc-reference" placeholder="Ex. police, exercice, référence interne"></div><div><label>Date de validité</label><input id="company-doc-valid" type="date"></div><div><label>Fichier</label><input id="company-doc-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.png,.jpg,.jpeg"></div></div><div class="actions"><button class="btn primary" type="button" onclick="addCompanyDocument()">+ Ajouter la pièce</button></div><div class="table"><table><thead><tr><th>Pièce</th><th>Référence</th><th>Validité</th><th>Statut</th><th>Fichier</th></tr></thead><tbody id="companyDocsRows"></tbody></table></div>';
   $('company').append(card);renderCompanyDocuments();
 }
 function updateCompanyPrompt(){if(!initialDcePrompt)initialDcePrompt=$('prompt').innerText;const c=companyValues();const profile='PROFIL ENTREPRISE À PRENDRE EN COMPTE :\\n- Entreprise : '+c['co-name']+' · '+c['co-legal']+' · SIRET '+c['co-siret']+' · siège '+c['co-city']+'\\n- Contact : '+(c['co-contact']||'[à compléter]')+'\\n- Zone d’intervention : '+(c['co-area']||'[à compléter]')+'\\n- Activités : '+c['co-activities']+'\\n- CPV / mots-clés : '+c['co-cpv']+'\\n- Références et capacités : '+(c['co-references']||'[à compléter]')+'\\n- Assurances, qualifications et labels : '+(c['co-certifications']||'[à compléter]')+'\\n- Pièces disponibles : '+companyDocumentsSummary()+'\\n- Partenaire possible : '+(c['co-partner']||'[aucun]')+' ; périmètre : '+(c['co-partner-scope']||'[à préciser]')+'\\n- Limites / critères d’exclusion : '+(c['co-limits']||'[à compléter]')+'\\n\\nConsigne supplémentaire : compare chaque exigence du DCE à ce profil et à la validité des pièces. Indique si Solsouple peut répondre seule, si SAPOSE est justifié, ou si l’opportunité doit être écartée.\\n\\n';$('prompt').innerText=profile+initialDcePrompt}
@@ -2311,11 +2311,11 @@ function addCompanyCandidateComparison(){
   panel.className='card';
   panel.style.marginTop='14px';
   panel.innerHTML='<h3>Comparaison des exigences du RC avec le socle entreprise</h3>'+
-    '<p class="muted">Sélectionnez le marché. La liste des exigences doit provenir du RC ou de l’analyse DCE. Les pièces permanentes sont conservées dans 00_Socle_Entreprise ; seules les pièces utiles au marché sont copiées dans son dossier. Une pièce disponible n’est pas automatiquement déclarée conforme.</p>'+
+    '<p class="muted">Sélectionnez le marché. La liste des exigences doit provenir du RC ou de l’analyse DCE. Les pièces permanentes sont conservées dans 00_Socle_Entreprise. Le comparatif signale les fichiers potentiellement correspondants ; après vérification, vous les téléchargez et les joignez manuellement au dossier du marché. Une pièce disponible n’est pas automatiquement déclarée conforme.</p>'+
     '<div class="grid"><div><label>Marché à contrôler</label><select id="company-review-market" onchange="renderCompanyCandidateComparison()"></select></div><div style="align-self:end"><button class="btn" type="button" onclick="go(\'dce\')">Compléter les pièces exigées dans Analyse DCE</button></div></div>'+
     '<div id="company-review-summary" class="report-note"></div>'+
     '<div class="table"><table><thead><tr><th>Exigence relevée dans le RC</th><th>Pièce du socle entreprise</th><th>Fichier disponible</th><th>Validité / contrôle</th><th>Action</th></tr></thead><tbody id="company-review-rows"></tbody></table></div>'+
-    '<p class="report-note">Le bouton « Copier dans le dossier du marché » crée une copie de travail dans le dossier du marché. L’original du socle entreprise n’est ni déplacé ni supprimé. La copie reste « À contrôler » jusqu’à validation humaine.</p>';
+    '<p class="report-note">Les fichiers du socle restent dans leur dossier d’origine. Téléchargez uniquement les pièces utiles après contrôle, puis joignez-les manuellement au dossier du marché. La correspondance proposée est indicative.</p>';
   const first=page.querySelector('.card');
   if(first)first.insertAdjacentElement('afterend',panel);else page.appendChild(panel);
   const select=$('company-review-market');
@@ -2443,6 +2443,34 @@ buildIndividualPrompt=function(){
   ].join('\n');
   target.textContent += '\n\n'+context;
 };
+/* Lecture du référentiel entreprise directement dans Supabase : visible sur chaque poste jury. */
+window.companyRemoteDocuments=window.companyRemoteDocuments||[];
+async function refreshCompanySharedDocuments(){
+  const root='00_Socle_Entreprise/';
+  const files=await listDceFolder(root);
+  const folders={
+    '01_Presentation_entreprise':'Présentation de l’entreprise',
+    '02_References_clients':'Références clients',
+    '03_KBIS':'Kbis',
+    '04_RIB':'RIB',
+    '05_Attestation_URSSAF':'Attestation URSSAF',
+    '06_Attestation_fiscale':'Attestation fiscale',
+    '07_Compte_resultat':'Compte de résultat',
+    '08_Assurance':'Assurance responsabilité civile',
+    '09_Memoire_technique_Base':'Mémoire technique type',
+    '10_Sous_traitant':'Sous-traitance',
+    '11_DUME_Generique':'DUME générique'
+  };
+  window.companyRemoteDocuments=files.map(file=>{
+    const parts=String(file.path||'').split('/');
+    const folder=parts.length>1?parts[1]:'';
+    return {id:'supabase-'+file.path,type:folders[folder]||'Autre',reference:'',validUntil:'',name:file.name,storagePath:file.path,addedAt:''};
+  });
+  renderCompanyDocuments();
+  updateCompanyPrompt();
+  renderCompanyCandidateComparison();
+  return window.companyRemoteDocuments;
+}
 function refreshCompanyComparisonAfterMarketChange(){
   const select=$('company-review-market');
   if(select&&$('analysis-market')&&select.value!==$('analysis-market').value){
@@ -2463,6 +2491,7 @@ addCompanyDocument=async function(){await addCompanyDocumentWithInventory();buil
 const saveMarketRequirementListWithComparison=saveMarketRequirementList;
 saveMarketRequirementList=function(){saveMarketRequirementListWithComparison();renderCompanyCandidateComparison();};
 buildIndividualPrompt();
+refreshCompanySharedDocuments().catch(error=>{console.warn('Lecture du socle entreprise Supabase indisponible :',error);const info=$('company-review-summary');if(info)info.textContent='Lecture du socle Supabase indisponible pour le moment. Vérifiez la connexion à l’espace jury.';});
 </script>
 <script>
 /* COMPANY-SOCLЕ-SIMPLE-SYNC-20261209
