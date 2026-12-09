@@ -120,6 +120,30 @@ create policy "jury_demo_storage_guard_update"
 
 -- Le compte jury peut consulter les deux espaces autorisés : socle entreprise et dossier du marché.
 -- L'application ne propose pas de modification/suppression depuis l'explorateur ; les politiques ci-dessous bloquent toute suppression Storage.
+-- Lecture seule pour le compte jury : les pièces peuvent être consultées et téléchargées,
+-- mais aucun ajout ni remplacement de fichier n'est autorisé via Storage.
+create policy "jury_demo_storage_guard_no_insert"
+  on storage.objects
+  as restrictive
+  for insert to authenticated
+  with check (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+  );
+
+create policy "jury_demo_storage_guard_no_update"
+  on storage.objects
+  as restrictive
+  for update to authenticated
+  using (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+  )
+  with check (
+    bucket_id <> 'solsouple'
+    or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
+  );
+
 create policy "jury_demo_storage_guard_delete"
   on storage.objects
   as restrictive
