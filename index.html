@@ -1682,12 +1682,21 @@ function setPlanningTaskDone(marketKey,taskId,done){
   localStorage.setItem('solsouple-planning-states',JSON.stringify(all));
   renderPlanning();renderTrackedMarkets();improveDashboard();
 }
+const planningDceLookups=new Set();
 renderPlanning=function(){
   const select=$('planning-market');if(!select)return;
   const market=marketBase().find(m=>m.key===select.value)||{};
   const analysis=marketAnalyses()[market.key]||{};
   const deadline=parseMarketDeadline(market.deadline);
-  const dceFiles=(dceFilesMetadata()[market.key]||[]).length;
+  const dceMetadata=dceFilesMetadata();
+  const dceFiles=(dceMetadata[market.key]||[]).length;
+  if(market.key&&!Object.prototype.hasOwnProperty.call(dceMetadata,market.key)&&!planningDceLookups.has(market.key)){
+    planningDceLookups.add(market.key);
+    listDceFolder('01_Marches/'+marketStorageFolderForKey(market.key)+'/01_DCE/').then(files=>{
+      const all=dceFilesMetadata();all[market.key]=files.map(file=>({name:file.name,path:file.path,size:file.size,type:file.type}));saveDceFilesMetadata(all);
+      if($('planning-market')?.value===market.key)renderPlanning();
+    }).catch(error=>{planningDceLookups.delete(market.key);console.warn('Actualisation du DCE dans le rétroplanning impossible :',error)});
+  }
   const proof=(depositProofMetadata()[market.key]||[]).length;
   const subdocs=Object.values(subDocsMetadata()).flat().filter(d=>!d.validUntil).length;
   const saved=planningStates()[market.key]||{};
