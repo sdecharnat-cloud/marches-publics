@@ -363,8 +363,9 @@ function marketStorageFolder(){
   return safeStorageName(market.reference||market.key||'marche-sans-reference');
 }
 function storageHeaders(extra={}){
-  const headers={apikey:SUPABASE_PUBLISHABLE_KEY};
-  if(window.__juryAccessToken)headers.Authorization='Bearer '+window.__juryAccessToken;
+  const token=window.__juryAccessToken;
+  if(!token)throw new Error('Aucun jeton jury actif. Connectez-vous à l’espace jury puis réessayez.');
+  const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token};
   return Object.assign(headers,extra);
 }
 async function uploadSharedFile(file,path){
@@ -1277,16 +1278,31 @@ prepareIndividualAnalysis=function(){
     }finally{pauseSync=false}
   }
   async function ensureFreshSession(){
-    if(!jurySession)return;
+    if(!jurySession){
+      const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+      if(saved&&saved.access_token){
+        jurySession=saved;
+        window.__juryAccessToken=saved.access_token;
+      }else{
+        window.__juryAccessToken=null;
+        throw new Error('Connexion à l’espace jury requise. Connectez-vous avec le compte de démonstration avant le dépôt.');
+      }
+    }
     const expiresAt=Number(jurySession.expires_at||0);
-    if(expiresAt>Date.now()+120000)return;
-    if(!jurySession.refresh_token)throw new Error('Session expirée : reconnectez-vous à l’espace jury.');
+    if(expiresAt>Date.now()+120000){
+      window.__juryAccessToken=jurySession.access_token;
+      return;
+    }
+    if(!jurySession.refresh_token){
+      window.__juryAccessToken=null;
+      throw new Error('Session jury expirée : reconnectez-vous à l’espace jury.');
+    }
     const previousUser=jurySession.user;
     const refreshed=await authRequest('token?grant_type=refresh_token',{refresh_token:jurySession.refresh_token});
     jurySession=Object.assign({},refreshed,{user:refreshed.user||previousUser,expires_at:Date.now()+Number(refreshed.expires_in||3600)*1000});
     const saved={access_token:jurySession.access_token,refresh_token:jurySession.refresh_token,expires_at:jurySession.expires_at,user:jurySession.user};
     originalSetItem.call(localStorage,SESSION_KEY,JSON.stringify(saved));
-    window.__juryAccessToken=refreshed.access_token;
+    window.__juryAccessToken=jurySession.access_token;
   }
   window.__ensureJurySession=ensureFreshSession;
   async function readShared(){
