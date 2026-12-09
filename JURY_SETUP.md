@@ -24,7 +24,19 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 
 ## Structure de classement conservée
 
-- `00_Socle_Entreprise/` : bibliothèque permanente Solsouple (présentation, références, Kbis, RIB, attestations, comptes, assurance, mémoire technique de base, sous-traitant, DUME générique). Ce socle n'est pas accessible au compte jury.
+- `00_Socle_Entreprise/` : bibliothèque permanente Solsouple, conservée hors accès jury :
+  - `01_Presentation_entreprise/`
+  - `02_References_clients/`
+  - `03_KBIS/`
+  - `04_RIB/`
+  - `05_Attestation_URSSAF/`
+  - `06_Attestation_fiscale/`
+  - `07_Compte_resultat/`
+  - `08_Assurance/`
+  - `09_Memoire_technique_Base/`
+  - `10_Sous_traitant/`
+  - `11_DUME_Generique/`
+- `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé, seul répertoire visible par le compte jury ; les sous-dossiers DCE, suivi, réponse et dépôt sont créés par l'application.
 - `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé, seul répertoire visible par le compte jury.
 
 ## Fonctionnement prévu
@@ -32,7 +44,7 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 - Connexion via Supabase Auth ; aucun mot de passe n'est stocké dans le code source.
 - Données métier partagées dans `jury_shared_state`, avec rafraîchissement périodique entre postes.
 - Fichiers DCE, suivi, réponses et preuves de dépôt sous `01_Marches/LEON_MOUSSINAC/`.
-- Le socle permanent entreprise et les justificatifs de référence SAPOSE restent sous `00_Socle_Entreprise/` et ne sont pas accessibles au compte jury. Les copies nécessaires à une candidature doivent être jointes au dossier du marché.
+- Le socle permanent entreprise et les justificatifs de référence SAPOSE restent sous `00_Socle_Entreprise/` et ne sont pas accessibles au compte jury. Les copies nécessaires à une candidature doivent être jointes au dossier du marché. Les bibliothèques de référence entreprise et SAPOSE dans l'application sont locales et ne sont pas synchronisées avec le compte jury.
 - Les anciens fichiers DCE, réponses et preuves de dépôt présents dans IndexedDB sont transférés vers le dossier du marché lorsqu'ils sont retrouvés. Les bibliothèques permanentes entreprise et SAPOSE restent locales / dans le socle `00_Socle_Entreprise` et ne sont pas synchronisées avec le jury.
 - Les données d'accès aux plateformes d'achat ne sont pas incluses dans la synchronisation partagée.
 
