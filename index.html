@@ -2041,64 +2041,7 @@ renderMarketFollowUp=function(){
 renderMarketFollowUp();
 </script>
 
-<script>
-/* JURY-SHARED-DRIVE-BROWSER-20261209 */
-document.getElementById('shared-drive-close').addEventListener('click',()=>go('home'));
-document.getElementById('shared-drive-root').addEventListener('click',()=>browseSharedDrive(''));
-document.getElementById('shared-drive-parent').addEventListener('click',()=>{const parts=sharedDrivePrefix.split('/').filter(Boolean);parts.pop();browseSharedDrive(parts.length?parts.join('/')+'/':'')});
 
-let sharedDrivePrefix='';
-async function browseSharedDrive(prefix){
-  sharedDrivePrefix=String(prefix||'');
-  const panel=document.getElementById('shared-drive-browser');
-  if(!panel)return;
-  const list=document.getElementById('shared-drive-list');
-  document.getElementById('shared-drive-path').textContent='/'+sharedDrivePrefix;
-  list.innerHTML='<p class="muted">Chargement du stockage partagé…</p>';
-  try{
-    if(window.__ensureJurySession)await window.__ensureJurySession();
-    const allowedDrivePath=sharedDrivePrefix.startsWith('00_Socle_Entreprise/')||sharedDrivePrefix==='01_Marches/'||sharedDrivePrefix.startsWith('01_Marches/LEON_MOUSSINAC/');if(sharedDrivePrefix&&!allowedDrivePath)throw new Error('Ce dossier est hors du périmètre de consultation jury.');
-    const data=sharedDrivePrefix?await storageRequest('/object/list/'+SUPABASE_BUCKET,{method:'POST',headers:storageHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefix:sharedDrivePrefix,limit:200,offset:0,sortBy:{column:'name',order:'asc'}})}):[];
-    const entries=(data||[]).filter(x=>x&&x.name).sort((a,b)=>(!!b.id)-(!!a.id)||a.name.localeCompare(b.name,'fr'));
-    list.innerHTML='';
-    if(sharedDrivePrefix===''){
-      const shortcuts=[['00_Socle_Entreprise/','Pièces permanentes de l’entreprise'],['01_Marches/LEON_MOUSSINAC/','Dossier de marché – Léon Moussinac']];
-      shortcuts.forEach(([path,label])=>{
-        const row=document.createElement('div');row.className='details';
-        const title=document.createElement('b');title.textContent='📁 '+label;row.appendChild(title);
-        const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Ouvrir';
-        button.addEventListener('click',()=>browseSharedDrive(path));row.appendChild(button);list.appendChild(row);
-      });
-    }
-    if(!entries.length){if(sharedDrivePrefix!=='')list.textContent='Aucun dossier ou fichier visible à cet emplacement.';return}
-    entries.forEach(entry=>{
-      const row=document.createElement('div');row.className='details';
-      const label=document.createElement('b');
-      const path=sharedDrivePrefix+entry.name;
-      const isFile=!!(entry.id&&entry.metadata);
-      label.textContent=(isFile?'📄 ':'📁 ')+entry.name;
-      row.appendChild(label);
-      if(isFile){
-        const info=document.createElement('small');info.textContent=Number(entry.metadata.size||0)?readableSize(Number(entry.metadata.size)):'';row.appendChild(info);
-        const ext=entry.name.split('.').pop().toLowerCase();
-        if(['pdf','png','jpg','jpeg','gif','webp','txt'].includes(ext)){
-          const view=document.createElement('button');view.className='btn';view.type='button';view.textContent='Consulter';
-          view.addEventListener('click',()=>openSharedFile(path,entry.name));row.appendChild(view);
-        }
-        const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Télécharger';
-        button.addEventListener('click',()=>downloadSharedFile(path,entry.name));row.appendChild(button);
-      }else{
-        const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Ouvrir';
-        button.addEventListener('click',()=>browseSharedDrive(path+'/'));row.appendChild(button);
-      }
-      list.appendChild(row);
-    });
-  }catch(e){list.textContent='Accès au stockage impossible : '+e.message+'. Vérifiez les droits de lecture du compte jury sur le bucket partagé.'}
-}
-function openSharedDrive(){
-  window.open('drive.html','_blank','noopener');
-}
-</script>
 
 
 
