@@ -693,8 +693,43 @@ improveDashboard=function(){const markets=marketBase().filter(m=>!String(m.statu
 function pieceAttachmentMetadata(){try{return JSON.parse(localStorage.getItem('solsouple-submission-piece-files')||'{}')}catch(e){return{}}}
 function savePieceAttachmentMetadata(data){localStorage.setItem('solsouple-submission-piece-files',JSON.stringify(data))}
 function attachmentForPiece(key,index){return pieceAttachmentMetadata()[key]?.[index]||null}
-async function attachPieceFile(index){const key=currentSubmissionKey(),input=$('submission-piece-file-'+index),file=input?.files[0];if(!key||!file){alert('Sélectionnez le fichier final de cette pièce.');return}try{const db=await submissionDb(),tx=db.transaction('files','readwrite'),id='piece-'+key+'-'+index+'-'+Date.now();tx.objectStore('files').put({id,blob:file,name:file.name});await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});const all=pieceAttachmentMetadata();all[key]=all[key]||{};all[key][index]={id,name:file.name,size:file.size};savePieceAttachmentMetadata(all);const requirements=submissionRequirements(),state=submissionState(key);state.items[index]=state.items[index]||{};state.items[index].ready=true;requirements[key]=state;saveSubmissionRequirements(requirements);renderSubmissionChecklist();renderTrackedMarkets();improveDashboard()}catch(e){alert('Impossible d’enregistrer ce fichier localement.')}}
-async function downloadPieceFile(index){const key=currentSubmissionKey(),item=attachmentForPiece(key,index);if(!item)return;try{const db=await submissionDb(),req=db.transaction('files','readonly').objectStore('files').get(item.id);req.onsuccess=()=>{if(!req.result){alert('Le fichier local n’est plus disponible.');return}const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}catch(e){alert('Lecture du fichier impossible.')}}
+async function attachPieceFile(index){
+  const key=currentSubmissionKey(),input=$('submission-piece-file-'+index),file=input?.files[0];
+  if(!key||!file){alert('Sélectionnez le fichier final de cette pièce.');return}
+  const id='piece-'+key+'-'+index+'-'+Date.now();
+  const storagePath=submissionSharedPath(key,id,file.name);
+  try{
+    // Le fichier est d'abord envoyé dans le Drive partagé : il sera disponible depuis un autre poste.
+    await uploadSharedFile(file,storagePath);
+    try{
+      const db=await submissionDb(),tx=db.transaction('files','readwrite');
+      tx.objectStore('files').put({id,blob:file,name:file.name,storagePath});
+      await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+    }catch(localError){
+      console.warn('Copie locale indisponible; le fichier reste dans Supabase :',localError);
+    }
+    const all=pieceAttachmentMetadata();all[key]=all[key]||{};
+    all[key][index]={id,name:file.name,size:file.size,storagePath,marketKey:key};
+    savePieceAttachmentMetadata(all);
+    const requirements=submissionRequirements(),state=submissionState(key);
+    state.items[index]=state.items[index]||{};state.items[index].ready=true;
+    requirements[key]=state;saveSubmissionRequirements(requirements);
+    if(input)input.value='';
+    renderSubmissionChecklist();renderTrackedMarkets();improveDashboard();
+  }catch(e){
+    alert('Enregistrement dans le Drive Supabase impossible : '+e.message);
+  }
+}
+async function downloadPieceFile(index){
+  const key=currentSubmissionKey(),item=attachmentForPiece(key,index);
+  if(!item)return;
+  try{
+    if(item.storagePath){await downloadSharedFile(item.storagePath,item.name);return}
+    const db=await submissionDb(),req=db.transaction('files','readonly').objectStore('files').get(item.id);
+    req.onsuccess=()=>{if(!req.result){alert('Ancien fichier local indisponible sur cet ordinateur. Réimportez-le pour le partager avec le jury.');return}const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+    req.onerror=()=>alert('Lecture du fichier impossible.');
+  }catch(e){alert('Téléchargement impossible : '+e.message)}
+}
 async function removePieceFile(index){const key=currentSubmissionKey(),all=pieceAttachmentMetadata(),item=all[key]?.[index];if(!item)return;if(!confirm('Retirer ce document du pli sélectionné ?'))return;delete all[key][index];savePieceAttachmentMetadata(all);try{const db=await submissionDb();db.transaction('files','readwrite').objectStore('files').delete(item.id)}catch(e){}const requirements=submissionRequirements(),state=submissionState(key);state.items[index]=state.items[index]||{};state.items[index].ready=false;requirements[key]=state;saveSubmissionRequirements(requirements);renderSubmissionChecklist();renderTrackedMarkets();improveDashboard()}
 function refreshSubmissionHeader(){const row=$('submissionChecklistRows')?.closest('table')?.querySelector('thead tr');if(row)row.innerHTML='<th>Pièce à joindre au pli</th><th>Volet</th><th>Demandée par le marché</th><th>Document rattaché à ce marché</th><th>Prête à déposer</th><th>Contrôle</th>'}
 function submissionCompletion(key){const state=submissionState(key),requested=[...requiredForSubmission(key)],attached=requested.filter(index=>attachmentForPiece(key,index)),ready=requested.filter(index=>attachmentForPiece(key,index)&&state.items[index]?.ready);return {requested:requested.length,attached:attached.length,ready:ready.length,missing:requested.filter(index=>!attachmentForPiece(key,index))}}
