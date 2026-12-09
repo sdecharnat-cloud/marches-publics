@@ -6,9 +6,9 @@ Ne pas créer de nouveau projet ni de nouveau bucket.
 ## 1. Script SQL canonique à appliquer
 
 Le script canonique est `supabase/jury-shared-space.sql`.
-Il crée `public.jury_shared_state`, active RLS et restreint la lecture/écriture des données ainsi que l'accès au bucket `solsouple` au compte jury dédié dont l'UID est indiqué dans le script. Le bucket existant est conservé et forcé en privé. Le seul chemin Storage autorisé au compte jury est `01_Marches/LEON_MOUSSINAC/`. Le dossier permanent `00_Socle_Entreprise/` reste exclu de son périmètre.
+Il crée `public.jury_shared_state`, active RLS et restreint la lecture/écriture des données ainsi que l'accès au bucket `solsouple` au compte jury dédié dont l'UID est indiqué dans le script. Le bucket existant est conservé et forcé en privé. Les deux chemins Storage autorisés au compte jury sont `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Le jury peut consulter et télécharger les pièces du socle entreprise et du dossier de marché.
 
-**Action requise :** exécuter de nouveau la version actuelle du script dans Supabase > SQL Editor. Les règles précédentes ne correspondaient pas au chemin jury convenu. Le script limite désormais le compte jury au seul dossier `01_Marches/LEON_MOUSSINAC/`. Cette opération remplace les anciennes politiques et ne supprime ni la table ni les fichiers. Tant que ce SQL n'a pas été exécuté, l'accès Storage du jury n'est pas validé.
+**Action requise :** exécuter de nouveau la version actuelle du script dans Supabase > SQL Editor. Les règles précédentes ne correspondaient pas au chemin jury convenu. Le script limite désormais le compte jury aux deux dossiers `00_Socle_Entreprise/` et `01_Marches/LEON_MOUSSINAC/`. Cette opération remplace les anciennes politiques et ne supprime ni la table ni les fichiers. Tant que ce SQL n'a pas été exécuté, l'accès Storage du jury n'est pas validé.
 
 ## 2. Vérifier le bucket existant
 
@@ -24,7 +24,7 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 
 ## Structure de classement conservée
 
-- `00_Socle_Entreprise/` : bibliothèque permanente Solsouple, conservée hors accès jury :
+- `00_Socle_Entreprise/` : bibliothèque permanente Solsouple, accessible au jury en consultation et téléchargement :
   - `01_Presentation_entreprise/`
   - `02_References_clients/`
   - `03_KBIS/`
@@ -36,7 +36,7 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
   - `09_Memoire_technique_Base/`
   - `10_Sous_traitant/`
   - `11_DUME_Generique/`
-- `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé, seul répertoire visible par le compte jury ; les sous-dossiers DCE, suivi, réponse et dépôt sont créés par l'application.
+- `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé ; les sous-dossiers DCE, suivi, réponse et dépôt sont créés par l'application.
 - `01_Marches/LEON_MOUSSINAC/` : dossier de démonstration partagé, seul répertoire visible par le compte jury.
 
 ## Fonctionnement prévu
@@ -44,8 +44,8 @@ Pour une démonstration avec un identifiant partagé, tous les membres du jury u
 - Connexion via Supabase Auth ; aucun mot de passe n'est stocké dans le code source.
 - Données métier partagées dans `jury_shared_state`, avec rafraîchissement périodique entre postes.
 - Fichiers DCE, suivi, réponses et preuves de dépôt sous `01_Marches/LEON_MOUSSINAC/`.
-- Le socle permanent entreprise et les justificatifs de référence SAPOSE restent sous `00_Socle_Entreprise/` et ne sont pas accessibles au compte jury. Les copies nécessaires à une candidature doivent être jointes au dossier du marché. Les bibliothèques de référence entreprise et SAPOSE dans l'application sont locales et ne sont pas synchronisées avec le compte jury.
-- Les anciens fichiers DCE, réponses et preuves de dépôt présents dans IndexedDB sont transférés vers le dossier du marché lorsqu'ils sont retrouvés. Les bibliothèques permanentes entreprise et SAPOSE restent locales / dans le socle `00_Socle_Entreprise` et ne sont pas synchronisées avec le jury.
+- Le socle permanent entreprise et les justificatifs SAPOSE sont stockés sous `00_Socle_Entreprise/` et accessibles au jury en consultation / téléchargement. Les pièces peuvent aussi être copiées dans le dossier du marché lorsqu'elles sont nécessaires au pli. Les métadonnées des bibliothèques entreprise et SAPOSE sont synchronisées entre les sessions jury.
+- Les anciens fichiers DCE, réponses et preuves de dépôt présents dans IndexedDB sont transférés vers le dossier du marché lorsqu'ils sont retrouvés. Les pièces permanentes entreprise et SAPOSE sont transférées dans `00_Socle_Entreprise` et consultables par le jury.
 - Les données d'accès aux plateformes d'achat ne sont pas incluses dans la synchronisation partagée.
 
 ## Limites à valider avant ouverture au jury
