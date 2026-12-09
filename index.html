@@ -966,7 +966,7 @@ prepareIndividualAnalysis=function(){
     'solsouple-company-profile','solsouple-market-base','solsouple-market-analyses',
     'solsouple-company-documents','solsouple-subcontractors','solsouple-subcontractor-documents',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
-    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted'
+    'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-planning-states'
   ];
   const SESSION_KEY='jury-demo-auth-session';
   let jurySession=null, syncing=false, pauseSync=false, syncTimer=null;
@@ -1602,5 +1602,49 @@ removePieceFile=async function(index){
   const input=$('submission-files'),card=input?.closest('.card'),note=card?.querySelector('p.muted');
   if(note)note.textContent='Les fichiers finaux sont enregistrés dans le stockage partagé Supabase, dans le dossier du marché, et restent accessibles depuis une autre session jury.';
 })();
+
+</script>
+
+<script>
+
+
+/* PLANNING-TRACKING-JURY-20261209
+   Rend le rétroplanning actionnable et synchronisé entre les sessions jury.
+*/
+function planningStates(){
+  try{return JSON.parse(localStorage.getItem('solsouple-planning-states')||'{}')}catch(e){return {}}
+}
+function setPlanningTaskDone(marketKey,taskId,done){
+  const all=planningStates();all[marketKey]=all[marketKey]||{};
+  all[marketKey][taskId]=!!done;
+  localStorage.setItem('solsouple-planning-states',JSON.stringify(all));
+  renderPlanning();renderTrackedMarkets();improveDashboard();
+}
+renderPlanning=function(){
+  const select=$('planning-market');if(!select)return;
+  const market=marketBase().find(m=>m.key===select.value)||{};
+  const analysis=marketAnalyses()[market.key]||{};
+  const deadline=parseMarketDeadline(market.deadline);
+  const dceFiles=(dceFilesMetadata()[market.key]||[]).length;
+  const proof=(depositProofMetadata()[market.key]||[]).length;
+  const subdocs=Object.values(subDocsMetadata()).flat().filter(d=>!d.validUntil).length;
+  const saved=planningStates()[market.key]||{};
+  const tasks=[
+    {id:'dce',date:new Date(),title:'Importer et contrôler le DCE',detail:dceFiles?'Pièces importées : '+dceFiles+'. Contrôler leur contenu et leur lisibilité.':'Importer le RC, CCTP, CCAP, acte d’engagement, BPU/DQE et plans.',owner:'Marchés + technique',automatic:dceFiles>0},
+    {id:'analysis',date:new Date(),title:'Rédiger la synthèse et relever les incohérences',detail:analysis.summary?'Synthèse enregistrée. Vérifier sa cohérence avec toutes les pièces.':'Compléter le besoin, les contraintes, les critères et les clauses du marché.',owner:'Marchés',automatic:!!analysis.summary},
+    {id:'questions',date:dateForPlan(deadline,14),title:'Envoyer les questions à l’acheteur',detail:analysis.questions?'Questions préparées : renseigner la case une fois l’envoi réellement effectué.':'Préparer les questions sur les incohérences, plans, délais et chiffrage.',owner:'Marchés'},
+    {id:'strategy',date:dateForPlan(deadline,10),title:'Valider la stratégie de candidature',detail:'Confirmer DUME ou formulaires, et décider si SAPOSE intervient. Pièces sous-traitant sans date : '+subdocs+'.',owner:'Direction + marchés'},
+    {id:'documents',date:dateForPlan(deadline,7),title:'Réunir et vérifier les pièces de candidature',detail:'Contrôler les attestations, dates de validité, références, assurance, RIB et habilitation.',owner:'Administratif'},
+    {id:'pricing',date:dateForPlan(deadline,5),title:'Finaliser le chiffrage et le mémoire technique',detail:'Vérifier BPU/DQE, unités, prix, méthode, sécurité, déchets et preuves techniques.',owner:'Études + technique'},
+    {id:'final-check',date:dateForPlan(deadline,2),title:'Effectuer le contrôle final du pli',detail:'Contrôler toutes les pièces demandées, signatures, noms de fichiers et compatibilité de dépôt.',owner:'Équipe réponse'},
+    {id:'deposit',date:dateForPlan(deadline,1),title:'Déposer la réponse et archiver la preuve',detail:proof?'Preuve de dépôt enregistrée. Vérifier la référence et le contenu.':'Déposer la réponse puis enregistrer l’accusé de réception dans « Contrôle et dépôt ».',owner:'Mandataire',automatic:proof>0}
+  ];
+  tasks.forEach(t=>{t.done=t.automatic===true||saved[t.id]===true});
+  tasks.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||((a.date&&b.date)?a.date-b.date:0));
+  $('planning-market-title').textContent=market.object||'Marché à sélectionner';
+  $('planning-market-details').textContent=(market.reference||'Référence à préciser')+' · acheteur : '+(market.buyer||'à préciser')+' · date limite : '+(market.deadline||'à préciser');
+  $('planningRows').innerHTML=tasks.map((task,i)=>'<div class="task"><span class="badge '+(task.done?'green':i===0?'rose':'amber')+'">'+(task.done?'Fait':planDateLabel(task.date))+'</span><div><b>'+escAttr(task.title)+'</b><br><span class="muted">'+escAttr(task.detail)+'</span><br><label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" '+(task.done?'checked':'')+' '+(task.automatic?'disabled title="État calculé à partir des données du dossier"':'')+' onchange="setPlanningTaskDone(\''+escAttr(market.key)+'\',\''+task.id+'\',this.checked)"> '+(task.automatic?'Validé par les données du dossier':'Action réalisée')}</label></div><span>'+escAttr(task.owner)+'</span><span class="badge '+(task.done?'green':i===0?'rose':'gray')+'">'+(task.done?'Fait':i===0?'Priorité':'À faire')+'</span></div>').join('');
+};
+if($('planning-market'))renderPlanning();
 
 </script>
