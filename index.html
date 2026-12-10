@@ -1440,7 +1440,7 @@ function copyDumeId(){const id='jydyp8kd';if(navigator.clipboard&&navigator.clip
 (function(){
   const JURY_SYNC_KEYS=[
     'marche-leon-v1',
-    'solsouple-company-profile','solsouple-company-documents','solsouple-subcontractor-documents','solsouple-market-base','solsouple-market-analyses',
+    'solsouple-market-audit-log','solsouple-company-profile','solsouple-company-documents','solsouple-subcontractor-documents','solsouple-market-base','solsouple-market-analyses',
     'solsouple-subcontractors',
     'solsouple-deposit-proofs','solsouple-tracked-markets','solsouple-submission-requirements',
     'solsouple-submission-files','solsouple-submission-piece-files','solsouple-manual-watch','solsouple-dce-extracted','solsouple-dce-files','solsouple-followup-mail-files','solsouple-planning-states','solsouple-coordination','solsouple-compliance-details'
@@ -3059,7 +3059,7 @@ function formatAnalysisForWord(value){
   }
   closeList();flushTable();return out.join('');
 }
-function exportIndividualWord(){
+async function exportIndividualWord(){
   const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};
   const analysis=String($('analysis-result')?.value||marketAnalyses()[$('analysis-market').value]?.manualResult||marketAnalyses()[$('analysis-market').value]?.summary||'').trim();
   if(!analysis){alert('Enregistrez ou collez d’abord le résultat de l’analyse.');return}
@@ -3093,8 +3093,81 @@ function exportIndividualWord(){
   '<h2>Analyse du dossier</h2><div class="analysis">'+safe+'</div>'+
   '<p class="notice">Document de travail — les constats et références doivent être vérifiés au regard des pièces originales et des éventuelles réponses de l’acheteur. Ce rapport ne vaut pas décision de candidater.</p>'+
   '</body></html>';
-  const blob=new Blob(['\ufeff'+html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='Rapport_Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  const reportName='Rapport_Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';
+  const reportPath='01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/'+safeStorageName(reportName.replace(/\.doc$/i,''))+'_'+new Date().toISOString().replace(/[:.]/g,'-')+'.doc';
+  try{
+    await uploadSharedFile(blob,reportPath);
+    if(typeof appendMarketAuditEvent==='function')appendMarketAuditEvent($('analysis-market').value,'Rapport Word enregistré dans le Drive partagé',reportPath.split('/').pop());
+  }catch(e){
+    console.error('Copie du rapport dans le Drive partagé impossible :',e);
+    alert('Le rapport sera téléchargé sur cet ordinateur, mais sa copie dans le Drive partagé a échoué : '+e.message);
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=reportName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 
 </script>
+
+
+<script>
+/* JURY_AUDIT_TRAIL_V1 — journal horodaté synchronisé dans jury_shared_state.
+   Ce journal facilite la traçabilité de démonstration ; il ne constitue pas un registre légal infalsifiable. */
+(function(){
+  const AUDIT_KEY='solsouple-market-audit-log';
+  function auditRead(){try{const v=JSON.parse(localStorage.getItem(AUDIT_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+  function auditEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  window.appendMarketAuditEvent=function(marketKey,action,detail){
+    try{
+      const market=(typeof marketBase==='function'?marketBase():[]).find(m=>m.key===marketKey)||{};
+      const events=auditRead();
+      events.push({id:'audit-'+Date.now()+'-'+Math.random().toString(16).slice(2),marketKey:marketKey||'',reference:market.reference||marketKey||'Marché non identifié',action:String(action||'Modification'),detail:String(detail||''),actor:'Session jury partagée',createdAt:new Date().toISOString()});
+      localStorage.setItem(AUDIT_KEY,JSON.stringify(events.slice(-500)));
+    }catch(e){console.warn('Journal de suivi non enregistré :',e)}
+  };
+  function renderMarketAuditLog(){
+    const target=document.getElementById('followupRows');if(!target)return;
+    const old=document.getElementById('market-audit-panel');if(old)old.remove();
+    const events=auditRead().slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,40);
+    const card=document.createElement('section');card.id='market-audit-panel';card.className='card';card.style.marginTop='14px';
+    card.innerHTML='<h3>Historique des actions et des preuves</h3><p class="muted">Journal horodaté partagé entre les sessions jury. Les 40 dernières opérations sont affichées.</p>'+
+      (events.length?'<div class="table"><table><thead><tr><th>Date et heure</th><th>Marché</th><th>Action</th><th>Détail</th><th>Session</th></tr></thead><tbody>'+
+      events.map(e=>'<tr><td>'+auditEsc(e.createdAt?new Date(e.createdAt).toLocaleString('fr-FR'):'Date inconnue')+'</td><td>'+auditEsc(e.reference)+'</td><td><b>'+auditEsc(e.action)+'</b></td><td style="overflow-wrap:anywhere">'+auditEsc(e.detail)+'</td><td>'+auditEsc(e.actor)+'</td></tr>').join('')+
+      '</tbody></table></div>':'<p class="muted">Aucune action enregistrée pour le moment. L’historique se constituera à partir des prochains enregistrements et changements de suivi.</p>');
+    target.appendChild(card);
+  }
+  const originalRender=window.renderMarketFollowUp;
+  if(typeof originalRender==='function')window.renderMarketFollowUp=function(){originalRender.apply(this,arguments);renderMarketAuditLog()};
+  const originalSave=window.saveIndividualAnalysis;
+  if(typeof originalSave==='function')window.saveIndividualAnalysis=function(){
+    const key=document.getElementById('analysis-market')?.value;
+    const result=originalSave.apply(this,arguments);
+    if(key)window.appendMarketAuditEvent(key,'Analyse DCE enregistrée','Résultat d’analyse associé au marché et synchronisé avec le suivi.');
+    if(typeof window.renderMarketFollowUp==='function')window.renderMarketFollowUp();
+    return result;
+  };
+  const originalUpdate=window.updateTrackedMarket;
+  if(typeof originalUpdate==='function')window.updateTrackedMarket=function(key,field,value){
+    const before=(typeof trackedMarkets==='function'?trackedMarkets():{})[key]||{};
+    const previous=before[field];
+    const result=originalUpdate.apply(this,arguments);
+    const after=(typeof trackedMarkets==='function'?trackedMarkets():{})[key]||{};
+    if(previous!==after[field]&&['status','questionsDeadline','buyerEmailDate','buyerReplyDate','nextAction'].includes(field)){
+      window.appendMarketAuditEvent(key,'Suivi du marché modifié',field+' : '+(previous||'non renseigné')+' → '+(after[field]||'non renseigné'));
+      if(typeof window.renderMarketFollowUp==='function')window.renderMarketFollowUp();
+    }
+    return result;
+  };
+  const originalAdd=window.addDceFiles;
+  if(typeof originalAdd==='function')window.addDceFiles=async function(){
+    const key=document.getElementById('analysis-market')?.value;
+    const before=(typeof currentDceFiles==='function'?currentDceFiles().length:0);
+    const result=await originalAdd.apply(this,arguments);
+    const after=(typeof currentDceFiles==='function'?currentDceFiles().length:before);
+    if(key&&after>before){window.appendMarketAuditEvent(key,'Pièce(s) DCE ajoutée(s)',(after-before)+' fichier(s) déposé(s) dans le stockage partagé.');if(typeof window.renderMarketFollowUp==='function')window.renderMarketFollowUp()}
+    return result;
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderMarketAuditLog);else renderMarketAuditLog();
+})();
+</script>
+
