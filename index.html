@@ -1171,6 +1171,23 @@ function submissionStatus(key){const progress=submissionProgress(key);if(!progre
 const buildPromptForBuyerEmail=buildIndividualPrompt;buildIndividualPrompt=function(){buildPromptForBuyerEmail();const prompt=$('individualPrompt');if(prompt)prompt.innerText+='\n\nCONTACT ACHETEUR : relève l’adresse e-mail ou le canal de questions indiqué dans l’AAPC, le RC ou le profil acheteur. Restitue-le dans un format distinct « Contact acheteur : … ». Si aucune adresse n’est explicitement indiquée, écris « non trouvée dans les documents examinés » ; n’invente jamais d’adresse.'}
 renderTrackedMarkets=function(){const target=$('trackedMarketsRows');if(!target)return;const tracked=Object.entries(trackedMarkets()).filter(([,data])=>data.tracked);target.innerHTML=tracked.length?tracked.map(([key,data])=>{const market=marketBase().find(m=>m.key===key)||{},analysis=marketAnalyses()[key]||{},progress=submissionProgress(key),pieces=submissionStatus(key),deposit=latestDepositDate(key),question=suggestedQuestionDeadline(key),issueCount=cleanAnalysisLines(analysis.issues).split('\n').filter(Boolean).length,email=analysis.buyerEmail||'';const contact=email?'<a href="mailto:'+encodeURIComponent(email)+'">'+escAttr(email)+'</a>':'<span class="muted">À relever</span>';const legacyStatus={'Réponse en préparation':'Instruction en cours – décision non prise','Questions envoyées':'Questions transmises – réponse attendue','En attente de réponse acheteur':'Questions transmises – réponse attendue','Prêt à déposer':'Instruction en cours – décision non prise','Réponses reçues – décision à prendre':'Réponses acheteur reçues – complétude à vérifier','Candidature décidée – préparation du pli':'Décision de candidater – préparation du pli','Abandonnée':'Décision de ne pas candidater'};const statusLabel=legacyStatus[data.status]||data.status||'Instruction en cours – décision non prise';return '<tr><td><b>'+escAttr(market.object||key)+'</b><br><span class="muted">'+escAttr(market.reference||'')+'</span></td><td><span class="badge amber">'+escAttr(statusLabel)+'</span></td><td>'+contact+'</td><td><span class="badge amber">'+escAttr(market.deadline||'À renseigner')+'</span></td><td><input type="date" value="'+escAttr(question.date)+'" onchange="updateTrackedMarket(\''+key+'\',\'questionsDeadline\',this.value)"><br><span class="muted">'+escAttr(question.source)+'</span></td><td><input type="date" value="'+escAttr(data.buyerEmailDate||'')+'" onchange="updateTrackedMarket(\''+key+'\',\'buyerEmailDate\',this.value)"></td><td><input type="date" value="'+escAttr(data.buyerReplyDate||'')+'" onchange="updateTrackedMarket(\''+key+'\',\'buyerReplyDate\',this.value)"></td><td>'+escAttr(shortText(analysis.summary,'À analyser',110))+'<br><span class="badge '+(analysis.summary?'green':'amber')+'">'+(analysis.summary?'Analysé':'À analyser')+'</span></td><td><span class="badge '+(issueCount?'amber':'green')+'">'+issueCount+' anomalie(s)</span></td><td><span class="badge '+pieces.className+'">'+pieces.label+'</span><br><span class="muted">'+pieces.detail+'</span></td><td><span class="badge '+(deposit?'green':'rose')+'">'+escAttr(deposit||'À déposer')+'</span></td><td><input type="date" value="'+escAttr(data.invoiceDepositDate||'')+'" onchange="updateTrackedMarket(\''+key+'\',\'invoiceDepositDate\',this.value)"></td><td><button class="btn" onclick="openMarketAnalysis(\''+key+'\')">Dossier</button></td></tr>'}).join(''):'<tr><td colspan="13" class="muted">Aucun marché n’est actuellement suivi. Ajoutez un marché au suivi pour tracer son instruction, sans préjuger de la décision de candidater.</td></tr>'}
 renderIndividualAnalysis();renderSubmissionPage();restoreMainNavigationFinal();improveDashboard();
+// Sécurité UX : une seule entrée de navigation par page, même si un ancien rendu
+// ou un script complémentaire réinjecte des boutons déjà présents.
+function dedupeMainNavigation(){
+  const nav=$('nav');if(!nav)return;
+  const seen=new Set();
+  nav.querySelectorAll('button[data-p]').forEach(button=>{
+    const page=button.dataset.p;
+    if(!page||seen.has(page)){button.remove();return}
+    seen.add(page);
+  });
+}
+dedupeMainNavigation();
+if(window.__mainNavigationDeduper)window.__mainNavigationDeduper.disconnect();
+window.__mainNavigationDeduper=new MutationObserver(dedupeMainNavigation);
+const mainNav=$('nav');
+if(mainNav)window.__mainNavigationDeduper.observe(mainNav,{childList:true});
+
 
 /* FIX-DCE-PERSISTENCE-2026-12-07
    Conserve les textes extraits par marché et rend le résultat visible dans l'interface.
