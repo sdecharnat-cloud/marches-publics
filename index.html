@@ -821,7 +821,7 @@ function setFollowupTracked(key,checked){
 const previousSaveIndividualAnalysis=saveIndividualAnalysis;saveIndividualAnalysis=function(){previousSaveIndividualAnalysis();renderMarketFollowUp();improveDashboard()}
 const previousAddDceFiles=addDceFiles;addDceFiles=async function(){await previousAddDceFiles();renderMarketFollowUp();improveDashboard()}
 function improveDashboard(){const markets=marketBase().filter(m=>!String(m.status||'').toLowerCase().includes('clôtur'));const analyses=marketAnalyses();const analysed=markets.filter(m=>analyses[m.key]).length;const next=markets[0]||{};const missing=companyDocumentMetadata().filter(d=>!d.validUntil).length;$('home').innerHTML='<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Une vue de pilotage : ce qui doit être décidé aujourd’hui et les marchés à faire avancer.</p></div><button class="btn" type="button" onclick="openSharedDrive()">Accéder au Drive Supabase</button><button class="btn primary" onclick="go(\'followup\')">Ouvrir le suivi des marchés</button></div><div class="dashboard-focus"><div class="card"><h3>Prochaine action</h3><p style="font-size:17px;margin:6px 0"><b>'+escAttr(next.object||'Aucun marché en cours')+'</b></p><p class="muted">'+escAttr(next.notes||'Ajoutez un marché depuis la veille.')+'</p><div class="actions"><button class="btn primary" onclick="openMarketAnalysis(\''+(next.key||'')+'\')">Analyser ce marché</button><button class="btn" onclick="go(\'veille\')">Consulter la veille</button></div></div><div class="card"><h3>État du portefeuille</h3><div class="details"><b>Marchés suivis</b><span>'+markets.length+'</span></div><div class="details"><b>Analyses DCE lancées</b><span>'+analysed+'</span></div><div class="details"><b>Pièces entreprise à dater</b><span>'+missing+'</span></div><div class="details"><b>Sous-traitant</b><span>SAPOSE à mobiliser si nécessaire</span></div></div></div><div class="card" style="margin-top:14px"><h3>À traiter</h3><div class="table"><table><thead><tr><th>Marché</th><th>Échéance</th><th>État</th><th>Prochaine action</th><th></th></tr></thead><tbody>'+markets.slice(0,4).map(m=>'<tr><td><b>'+escAttr(m.object)+'</b><br><span class="muted">'+escAttr(m.buyer||'Acheteur à préciser')+'</span></td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><span class="badge blue">'+escAttr(m.status||'À qualifier')+'</span></td><td>'+escAttr(m.notes||'Ouvrir le DCE.')+'</td><td><button class="btn" onclick="openMarketAnalysis(\''+m.key+'\')">Traiter</button></td></tr>').join('')+'</tbody></table></div></div>'}
-refactorCompanyArea();addRequiredPiecesPanel();addSubcontractorPage();addIndividualAnalysisPanel();renderCompanyDocuments();if($('prompt'))updateCompanyPrompt();addMarketFollowUpPage();improveDashboard();
+refactorCompanyArea();addSubcontractorPage();addIndividualAnalysisPanel();renderCompanyDocuments();if($('prompt'))updateCompanyPrompt();addMarketFollowUpPage();improveDashboard();
 function streamlineNavigation(){
   const labels={
     home:'Tableau de bord',
@@ -2764,7 +2764,7 @@ renderIndividualAnalysis=function(){
   renderAnalysisBeforeCompanyComparison();
   refreshCompanyComparisonAfterMarketChange();
 };
-addCompanyCandidateComparison();
+/* Comparatif RC / socle retiré de la fiche entreprise. */
 const saveCompanyProfileWithInventory=saveCompanyProfile;
 saveCompanyProfile=function(){saveCompanyProfileWithInventory();buildIndividualPrompt();};
 const addCompanyDocumentWithInventory=addCompanyDocument;
@@ -2833,8 +2833,8 @@ async function refreshCompanyDocumentsFromStorage(){
 /* La comparaison des pièces demandées est placée directement sur la fiche entreprise. */
 function placeCompanyComparisonOnProfile(){
   const panel=$('company-candidate-comparison');
-  const profile=$('company');
-  if(!panel||!profile)return;
+  if(panel)panel.remove();
+  return;
   const docsCard=profile.querySelector('#companyDocsRows')?.closest('.card');
   if(docsCard)docsCard.insertAdjacentElement('afterend',panel);
   else profile.appendChild(panel);
@@ -2871,8 +2871,8 @@ saveCompanyProfile=function(){
   saveCompanyProfileBeforeRefresh();
   refreshCompanyDocumentsFromStorage();
 };
-placeCompanyComparisonOnProfile();
-refreshCompanyDocumentsFromStorage().then(()=>placeCompanyComparisonOnProfile());
+/* Le socle entreprise reste synchronisé sans afficher les deux blocs retirés. */
+refreshCompanyDocumentsFromStorage();
 </script>
 
 <script>
