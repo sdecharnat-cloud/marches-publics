@@ -553,6 +553,8 @@ async function listDceFolder(prefix,depth=0){
   const found=[];
   for(const entry of (data||[])){
     if(!entry.name)continue;
+    // Les marqueurs techniques de dossiers vides ne sont jamais des documents à afficher.
+    if(String(entry.name).toLowerCase()==='.emptyfolderplaceholder')continue;
     const path=prefix+entry.name;
     // Supabase retourne aussi les dossiers dans la liste : ils n'ont pas d'identifiant de fichier.
     if(entry.id && entry.metadata){
