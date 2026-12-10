@@ -773,7 +773,7 @@ function updateTrackedMarket(key,field,value){
     renderTrackingDecision();renderTrackedMarkets();return;
   }
   all[key]=current;all[key][field]=value;saveTrackedMarkets(all);
-  renderTrackingDecision();renderTrackedMarkets();improveDashboard();
+  renderTrackingDecision();renderTrackedMarkets();renderMarketFollowUp();improveDashboard();
 }
 function toggleTrackedMarket(){const key=selectedAnalysisMarket();const check=$('track-current-market');const all=trackedMarkets();if(check.checked){all[key]=all[key]||{tracked:true,status:'Réponse en préparation'};all[key].tracked=true}else if(all[key]){all[key].tracked=false}saveTrackedMarkets(all);renderTrackingDecision();renderTrackedMarkets();improveDashboard()}
 function renderTrackingDecision(){const key=selectedAnalysisMarket(),data=trackedMarkets()[key]||{};const check=$('track-current-market'),status=$('track-current-status');if(check)check.checked=!!data.tracked;if(status){const legacy={'Réponse en préparation':'Instruction en cours – décision non prise','Questions envoyées':'Questions transmises – réponse attendue','En attente de réponse acheteur':'Questions transmises – réponse attendue','Prêt à déposer':'Instruction en cours – décision non prise','Réponses reçues – décision à prendre':'Réponses acheteur reçues – complétude à vérifier','Candidature décidée – préparation du pli':'Décision de candidater – préparation du pli','Abandonnée':'Décision de ne pas candidater'};status.value=legacy[data.status]||data.status||'Instruction en cours – décision non prise'}}
