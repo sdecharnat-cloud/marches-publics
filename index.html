@@ -701,6 +701,7 @@ improveDashboard=function(){
   const esc=(value)=>escAttr(value||'');
   $('home').innerHTML=
     '<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Vue de pilotage des marchés suivis, des opportunités à qualifier et des analyses enregistrées.</p></div><div class="actions"><button class="btn" type="button" onclick="openSharedDrive()">Accéder au Drive Supabase</button><button class="btn primary" type="button" onclick="go(\'veille\')">Consulter les opportunités</button></div></div>'+
+    '<h3>Situation des marchés</h3>'+
     '<div class="cards">'+
       '<div class="metric good"><strong>'+trackedActive.length+'</strong><span>Marchés en instruction</span><small>Marchés effectivement ajoutés au suivi</small></div>'+
       '<div class="metric warn"><strong>'+opportunities.length+'</strong><span>Opportunités à qualifier</span><small>Marchés non encore ajoutés au suivi</small></div>'+
