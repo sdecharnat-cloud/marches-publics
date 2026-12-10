@@ -666,7 +666,57 @@ async function downloadDepositProof(marketKey,index){const item=(depositProofMet
 async function removeDepositProof(marketKey,index){if(!confirm('Retirer cette preuve de dépôt ?'))return;const all=depositProofMetadata();const item=(all[marketKey]||[])[index];if(!item)return;all[marketKey].splice(index,1);saveDepositProofMetadata(all);try{const db=await depositProofDb();db.transaction('files','readwrite').objectStore('files').delete(item.id)}catch(e){}renderDepositProofs()}
 addDepositProofPanel();
 function shortText(value,empty,max){const text=String(value||'').replace(/\n+/g,' · ').trim();return text?(text.length>max?text.slice(0,max-1)+'…':text):empty}
-improveDashboard=function(){const markets=marketBase().filter(m=>!String(m.status||'').toLowerCase().includes('clôtur'));const analyses=marketAnalyses();const next=markets[0]||{};const done=markets.filter(m=>analyses[m.key]).length;const missing=companyDocumentMetadata().filter(d=>!d.validUntil).length;$('home').innerHTML='<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Pilotez les marchés à traiter et retrouvez les éléments clés de leur analyse sans changer de page.</p></div><button class="btn primary" onclick="go(\'dce\')">Ouvrir le dossier de réponse</button></div><div class="dashboard-focus"><div class="card"><h3>Prochaine action</h3><p style="font-size:17px;margin:6px 0"><b>'+escAttr(next.object||'Aucun marché en cours')+'</b></p><p class="muted">'+escAttr(next.notes||'Ajoutez un marché depuis les opportunités.')+'</p><div class="actions"><button class="btn primary" onclick="openMarketAnalysis(\''+(next.key||'')+'\')">Analyser ce marché</button><button class="btn" onclick="go(\'veille\')">Consulter les opportunités</button></div></div><div class="card"><h3>État du portefeuille</h3><div class="details"><b>Marchés suivis</b><span>'+markets.length+'</span></div><div class="details"><b>Analyses enregistrées</b><span>'+done+'</span></div><div class="details"><b>Pièces entreprise à dater</b><span>'+missing+'</span></div><div class="details"><b>Sous-traitance</b><span>À mobiliser selon le DCE</span></div></div></div><div class="card" style="margin-top:14px"><h3>Suivi des marchés</h3><p class="muted">La ligne de chaque marché reprend les informations utiles à la décision et à la préparation des échanges avec l’acheteur.</p><div class="table"><table><thead><tr><th>Marché</th><th>Date limite</th><th>Synthèse de l’analyse</th><th>Questions à l’acheteur</th><th>Action</th></tr></thead><tbody>'+markets.map(m=>{const a=analyses[m.key]||{};return '<tr><td><b>'+escAttr(m.object)+'</b><br><span class="muted">'+escAttr(m.reference)+' · '+escAttr(m.buyer||'Acheteur à préciser')+'</span></td><td><span class="badge '+(m.deadline?'amber':'rose')+'">'+escAttr(m.deadline||'À renseigner')+'</span></td><td>'+escAttr(shortText(a.summary,'Analyse à démarrer',150))+'</td><td>'+escAttr(shortText(a.questions,'Aucune question préparée',150))+'</td><td><button class="btn" onclick="openMarketAnalysis(\''+m.key+'\')">Ouvrir</button></td></tr>'}).join('')+'</tbody></table></div></div>'};improveDashboard();
+improveDashboard=function(){
+  const allMarkets=marketBase();
+  const activeMarkets=allMarkets.filter(m=>{
+    const status=String(m.status||'').toLowerCase();
+    return !status.includes('clôtur') && status!=='écarté';
+  });
+  const tracking=trackedMarkets();
+  const trackedEntries=Object.entries(tracking).filter(([key,data])=>data&&data.tracked&&activeMarkets.some(m=>m.key===key));
+  const trackedKeys=new Set(trackedEntries.map(([key])=>key));
+  const trackedActive=trackedEntries.filter(([,data])=>!['Déposée','Décision de ne pas candidater','Abandonnée'].includes(data.status));
+  const opportunities=activeMarkets.filter(m=>!trackedKeys.has(m.key));
+  const analyses=marketAnalyses();
+  const analysed=activeMarkets.filter(m=>{
+    const a=analyses[m.key]||{};
+    return !!(String(a.summary||a.manualResult||'').trim()||a.updatedAt);
+  }).length;
+  const priorities={
+    'Questions à transmettre à l’acheteur':'Questions à transmettre à l’acheteur',
+    'Questions transmises – réponse attendue':'Réponse acheteur attendue',
+    'Réponses acheteur reçues – complétude à vérifier':'Vérifier la complétude des réponses',
+    'Réponses complètes – analyse en cours':'Analyser les réponses de l’acheteur',
+    'Aucune question à adresser – analyse finalisée':'Décision interne à formaliser',
+    'Décision Solsouple à formaliser':'Décision interne à formaliser',
+    'Décision de candidater – préparation du pli':'Préparer le pli de candidature',
+    'Instruction en cours – décision non prise':'Poursuivre l’instruction'
+  };
+  const priorityRows=trackedActive.map(([key,data])=>{
+    const market=activeMarkets.find(m=>m.key===key)||{};
+    const status=data.status||'Instruction en cours – décision non prise';
+    const action=priorities[status];
+    return action?{key,market,status,action}:null;
+  }).filter(Boolean);
+  const esc=(value)=>escAttr(value||'');
+  $('home').innerHTML=
+    '<div class="hero"><div><h2>Tableau de bord</h2><p class="lead">Vue de pilotage des marchés suivis, des opportunités à qualifier et des analyses enregistrées.</p></div><div class="actions"><button class="btn" type="button" onclick="openSharedDrive()">Accéder au Drive Supabase</button><button class="btn primary" type="button" onclick="go(\'veille\')">Consulter les opportunités</button></div></div>'+
+    '<div class="cards">'+
+      '<div class="metric good"><strong>'+trackedActive.length+'</strong><span>Marchés en instruction</span><small>Marchés effectivement ajoutés au suivi</small></div>'+
+      '<div class="metric warn"><strong>'+opportunities.length+'</strong><span>Opportunités à qualifier</span><small>Marchés non encore ajoutés au suivi</small></div>'+
+      '<div class="metric"><strong>'+analysed+'</strong><span>Analyses enregistrées</span><small>Analyses rattachées aux marchés actifs</small></div>'+
+    '</div>'+
+    '<div class="card" style="margin-top:14px"><h3>Actions prioritaires</h3>'+
+      (priorityRows.length?'<div class="table"><table><thead><tr><th>Marché</th><th>Situation</th><th>Action à mener</th><th></th></tr></thead><tbody>'+
+        priorityRows.map(item=>'<tr><td><b>'+esc(item.market.object||item.key)+'</b><br><span class="muted">'+esc(item.market.reference)+'</span></td><td>'+esc(item.status)+'</td><td>'+esc(item.action)+'</td><td><button class="btn" type="button" onclick="openMarketAnalysis(\''+item.key+'\')">Ouvrir</button></td></tr>').join('')+
+      '</tbody></table></div>':'<p class="muted">Aucune action prioritaire enregistrée dans les marchés suivis.</p>')+
+    '</div>'+
+    '<div class="card" style="margin-top:14px"><h3>Marchés en instruction</h3><p class="muted">Suivi administratif des marchés sélectionnés. Le statut ne présume pas d’une décision de candidature.</p><div class="table"><table><thead><tr><th>Marché</th><th>Date limite</th><th>Statut</th><th>Limite questions</th><th>Envoi acheteur</th><th>Réponse acheteur</th><th>Preuve de dépôt</th><th></th></tr></thead><tbody id="trackedMarketsRows"></tbody></table></div></div>'+
+    '<div class="card" style="margin-top:14px"><h3>Opportunités non encore suivies</h3><p class="muted">Ces marchés ne sont pas répétés dans le tableau des marchés en instruction.</p><div class="table"><table><thead><tr><th>Marché</th><th>Acheteur</th><th>Date limite</th><th>Statut</th><th>Analyse</th><th></th></tr></thead><tbody>'+
+      (opportunities.map(m=>{const a=analyses[m.key]||{};return '<tr><td><b>'+esc(m.object)+'</b><br><span class="muted">'+esc(m.reference)+'</span></td><td>'+esc(m.buyer||'Acheteur à préciser')+'</td><td>'+esc(m.deadline||'À renseigner')+'</td><td>'+esc(m.status||'À qualifier')+'</td><td>'+esc(shortText(a.summary,'À analyser',110))+'</td><td><button class="btn" type="button" onclick="openMarketAnalysis(\''+m.key+'\')">Ouvrir</button></td></tr>'}).join('')||'<tr><td colspan="6" class="muted">Aucune opportunité en attente de qualification.</td></tr>')+
+    '</tbody></table></div></div>';
+  renderTrackedMarkets();
+}improveDashboard();
 function parseMarketDeadline(value){const match=String(value||'').match(/(\d{2})\/(\d{2})\/(\d{4}).*?(\d{1,2})\s*h/i);return match?new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),Number(match[4])):null}
 function dateForPlan(deadline,daysBefore){if(!deadline)return null;const date=new Date(deadline);date.setDate(date.getDate()-daysBefore);return date}
 function planDateLabel(date){return date?date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'À fixer'}
