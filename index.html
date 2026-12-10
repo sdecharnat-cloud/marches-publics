@@ -2683,7 +2683,7 @@ refreshCompanyDocumentsFromStorage().then(()=>placeCompanyComparisonOnProfile())
       '<div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button></div>';
     const stats=document.createElement('section');
     stats.className='dashboard-stats';
-    stats.innerHTML='<div class="cards">'+
+    stats.innerHTML='<h3>Situation des marchés</h3><div class="cards">'+
       '<div class="metric good"><strong>'+activeTracked.length+'</strong><span>Marchés en instruction</span><small>Marchés ajoutés au suivi, sans présumer de la candidature</small></div>'+
       '<div class="metric"><strong>'+opportunities.length+'</strong><span>Opportunités à qualifier</span><small>Marchés ouverts non encore ajoutés au suivi</small></div>'+
       '<div class="metric"><strong>'+analyzed.length+'</strong><span>Analyses enregistrées</span><small>Avec un contenu d’analyse sauvegardé</small></div></div>';
