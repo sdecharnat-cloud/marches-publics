@@ -75,7 +75,8 @@ create policy "jury_demo_storage_insert_account"
   for insert to authenticated
   with check (
     bucket_id = 'solsouple'
-    and (left(name, length('01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/')) = '01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/' or left(name, length('01_Marches/LEON_MOUSSINAC/01_DCE/')) = '01_Marches/LEON_MOUSSINAC/01_DCE/')
+    and (left(name, length('01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/')) = '01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/' or left(name, length('01_Marches/LEON_MOUSSINAC/01_DCE/')) = '01_Marches/LEON_MOUSSINAC/01_DCE/'
+      or left(name, length('01_Marches/LEON_MOUSSINAC/03_Reponse/')) = '01_Marches/LEON_MOUSSINAC/03_Reponse/')
     and auth.uid() = 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
   );
 
@@ -107,6 +108,7 @@ create policy "jury_demo_storage_guard_insert"
     or auth.uid() <> 'c73a12d4-6ed0-4190-a4c7-f1b76179f462'::uuid
     or left(name, length('01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/')) = '01_Marches/LEON_MOUSSINAC/99_DEMONSTRATION_UPLOADS/'
     or left(name, length('01_Marches/LEON_MOUSSINAC/01_DCE/')) = '01_Marches/LEON_MOUSSINAC/01_DCE/'
+    or left(name, length('01_Marches/LEON_MOUSSINAC/03_Reponse/')) = '01_Marches/LEON_MOUSSINAC/03_Reponse/'
   );
 
 create policy "jury_demo_storage_guard_update"
