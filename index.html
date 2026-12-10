@@ -463,7 +463,7 @@ function buildIndividualPrompt(){
 'RÈGLES ABSOLUES DE FIABILITÉ : analyse exclusivement les informations réellement présentes dans les documents joints et lisibles. N’invente jamais de clause, date, montant, page, exigence ou réponse de l’acheteur. Si une information est absente, écris « non indiqué dans les pièces fournies ». Distingue FAIT ÉTABLI, POINT À VÉRIFIER, INTERPRÉTATION et QUESTION À POSER. Ne donne pas d’avis juridique définitif. Adapte les contrôles à la nature du marché et n’applique que les rubriques pertinentes.';
   $('individualPrompt').innerText=text;
 }
-function saveIndividualAnalysis(){const key=$('analysis-market').value;if(!key){alert('Sélectionnez un marché.');return}const result=$('analysis-result').value.trim();if(!result){alert('Collez d’abord le résultat de l’analyse ChatGPT.');return}const all=marketAnalyses();all[key]={...(all[key]||{}),docs:$('analysis-docs').value,summary:result,manualResult:result,analysisSource:'Analyse réalisée dans ChatGPT puis enregistrée manuellement',updatedAt:new Date().toISOString()};saveMarketAnalyses(all);buildIndividualPrompt();if(typeof renderMarketFollowUp==='function')renderMarketFollowUp();if(typeof improveDashboard==='function')improveDashboard();alert('Résultat enregistré pour le marché sélectionné.')}
+function saveIndividualAnalysis(){const key=$('analysis-market').value;if(!key){alert('Sélectionnez un marché.');return}const result=$('analysis-result').value.trim();if(!result){alert('Collez d’abord le résultat de l’analyse ChatGPT.');return}const all=marketAnalyses();all[key]={...(all[key]||{}),docs:$('analysis-docs').value,summary:result,manualResult:result,analysisSource:'Analyse réalisée dans ChatGPT puis enregistrée manuellement',updatedAt:new Date().toISOString()};saveMarketAnalyses(all);const followups=trackedMarkets();const currentFollowup=followups[market.key]||{};followups[market.key]={...currentFollowup,tracked:true,status:currentFollowup.status||'Instruction en cours – décision non prise'};saveTrackedMarkets(followups);buildIndividualPrompt();if(typeof renderMarketFollowUp==='function')renderMarketFollowUp();if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();if(typeof improveDashboard==='function')improveDashboard();alert('Résultat enregistré pour le marché sélectionné.')}
 function saveIndividualAnalysisSilent(){const key=$('analysis-market').value;const all=marketAnalyses();all[key]={docs:$('analysis-docs').value,summary:$('analysis-summary').value,issues:$('analysis-issues').value,questions:$('analysis-questions').value,updatedAt:new Date().toISOString()};saveMarketAnalyses(all)}
 function prepareIndividualAnalysis(){saveIndividualAnalysis();const market=marketBase().find(m=>m.key===$('analysis-market').value);if(market){const issues=$('analysis-issues');if(!issues.value&&market.key==='case-leon-moussinac')issues.value='Majeur — Durée : 120 jours globaux et 60 jours d’exécution à clarifier.\\nMajeur — Plans annoncés mais non joints à la revue.\\nVigilance — Vérifier la version applicable en cas d’écart de date entre avis et RC.';const questions=$('analysis-questions');if(!questions.value&&market.key==='case-leon-moussinac')questions.value='Confirmez la durée contractuelle et le phasage attendu.\\nTransmettez les plans et précisez épaisseurs/couleurs par zone.\\nConfirmez les contrôles indépendants à chiffrer.'}buildIndividualPrompt()}
 const SUPABASE_URL='https://tmcjhhdxpvygqxrcbptx.supabase.co';
@@ -3039,13 +3039,60 @@ buildIndividualPrompt=function(){
 'SOLSOUPLE reste le candidat. N’exige pas automatiquement les documents de SAPOSE. Vérifie d’abord si le DCE encadre la sous-traitance et si SOLSOUPLE envisage de lui confier un périmètre précis ou de s’appuyer sur ses capacités. Si oui, établis une liste distincte des pièces SAPOSE réellement nécessaires au regard du DCE et du périmètre confié (déclaration de sous-traitance, capacités, références, qualifications, assurances lorsque pertinentes). Si aucun périmètre n’est défini ou si aucune sous-traitance n’est retenue, indique « pièces SAPOSE non à collecter à ce stade ». Ne présente jamais SAPOSE comme cotraitant sauf preuve explicite.\n\n'+
 'ATTENDU FINAL : ajoute deux tableaux distincts « Documents SOLSOUPLE à réunir » et « Documents SAPOSE — uniquement si sous-traitance retenue », puis une synthèse des pièces disponibles, à vérifier et manquantes.';
 };
+function formatAnalysisForWord(value){
+  const lines=String(value||'').replace(/\r/g,'').split('\n');
+  const out=[];let listType='',tableRows=[];
+  const closeList=()=>{if(listType){out.push('</'+listType+'>');listType=''}};
+  const flushTable=()=>{if(!tableRows.length)return;const rows=tableRows.map((line)=>line.split('\t'));const head=rows.shift()||[];out.push('<table class="data-table"><thead><tr>'+head.map(c=>'<th>'+wordEscape(c.trim())+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+wordEscape(c.trim())+'</td>').join('')+'</tr>').join('')+'</tbody></table>');tableRows=[]};
+  const heading=/^(?:\d+\.\s*)?(Fiche de consultation|Inventaire du DCE|Besoin et contraintes principales|Analyse croisée des pièces|Incohérences et points de vigilance|Questions à poser à l’acheteur|Exigences de candidature et offre|Critères et stratégie de réponse|RSE, environnement et inclusion|Adéquation des capacités et sous-traitance|Documents SOLSOUPLE à réunir|Documents SAPOSE|Informations manquantes et plan d’action|Conclusion et avis|Projet de mail à l’acheteur)/i;
+  for(const raw of lines){
+    const line=raw.trim();
+    if(!line){closeList();flushTable();continue}
+    if(line.includes('\t')){closeList();tableRows.push(line);continue}
+    flushTable();
+    if(heading.test(line)&&line.length<125){closeList();out.push('<h2>'+wordEscape(line)+'</h2>');continue}
+    if(/^(?:[-•])\s+/.test(line)){if(listType!=='ul'){closeList();out.push('<ul class="bullet-list">');listType='ul'}out.push('<li>'+wordEscape(line.replace(/^(?:[-•])\s+/,''))+'</li>');continue}
+    if(/^\d+[.)]\s+/.test(line)&&line.length>45){if(listType!=='ol'){closeList();out.push('<ol>');listType='ol'}out.push('<li>'+wordEscape(line.replace(/^\d+[.)]\s+/,''))+'</li>');continue}
+    closeList();
+    if(/^(A-\d+|FAIT ÉTABLI|INTERPRÉTATION|POINT À VÉRIFIER|QUESTION À POSER)/i.test(line))out.push('<p><strong>'+wordEscape(line)+'</strong></p>');
+    else out.push('<p>'+wordEscape(line)+'</p>');
+  }
+  closeList();flushTable();return out.join('');
+}
 function exportIndividualWord(){
   const market=marketBase().find(m=>m.key===$('analysis-market').value)||{};
   const analysis=String($('analysis-result')?.value||marketAnalyses()[$('analysis-market').value]?.manualResult||marketAnalyses()[$('analysis-market').value]?.summary||'').trim();
   if(!analysis){alert('Enregistrez ou collez d’abord le résultat de l’analyse.');return}
   const files=currentDceFiles().map(f=>'<li>'+wordEscape(f.name)+'</li>').join('')||'<li>Aucune pièce DCE répertoriée</li>';
-  const safe=wordEscape(analysis).replace(/\n/g,'<br>');
-  const html='<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#203040;margin:38px;line-height:1.5}h1{font-size:22pt;color:#163c60;margin:0 0 8px}h2{font-size:14pt;color:#163c60;border-bottom:1px solid #d7e2ea;padding-bottom:5px;margin-top:24px}p,li{font-size:10.5pt}.meta{color:#637588}.analysis{overflow-wrap:anywhere}</style></head><body><h1>Rapport d’analyse DCE</h1><p class="meta"><b>Référence :</b> '+wordEscape(market.reference||'non renseignée')+'<br><b>Objet :</b> '+wordEscape(market.object||'non renseigné')+'<br><b>Acheteur :</b> '+wordEscape(market.buyer||'non renseigné')+'<br><b>Date limite :</b> '+wordEscape(market.deadline||'à vérifier dans le RC')+'<br><b>Date du rapport :</b> '+new Date().toLocaleDateString('fr-FR')+'</p><h2>Pièces du DCE répertoriées dans le Drive</h2><ul>'+files+'</ul><h2>Analyse enregistrée</h2><div class="analysis">'+safe+'</div></body></html>';
+  const safe=formatAnalysisForWord(analysis);
+  const html='<!doctype html><html><head><meta charset="utf-8"><style>'+
+  '@page{size:A4;margin:2cm 1.8cm 2cm}'+
+  'body{font-family:Arial,Helvetica,sans-serif;color:#263746;margin:0;line-height:1.48;font-size:10pt}'+
+  '.cover{background:#163c60;color:#fff;padding:24px 26px;margin-bottom:20px;border-radius:4px}'+
+  '.kicker{font-size:9pt;letter-spacing:1.4px;text-transform:uppercase;color:#b9d8e9;font-weight:bold}'+
+  'h1{font-size:23pt;line-height:1.15;margin:8px 0 6px;color:#fff}'+
+  '.subtitle{font-size:11pt;color:#e5eff6;margin:0}'+
+  '.meta{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:9.5pt}'+
+  '.meta td{padding:7px 9px;border:1px solid #d8e2ea;vertical-align:top}'+
+  '.meta td:first-child{width:22%;background:#f1f5f8;color:#526b80;font-weight:bold}'+
+  'h2{font-size:15pt;color:#163c60;margin:23px 0 9px;padding:0 0 6px;border-bottom:2px solid #d5e2eb;page-break-after:avoid}'+
+  'h3{font-size:11.5pt;color:#236b75;margin:16px 0 6px;page-break-after:avoid}'+
+  'p{margin:5px 0 8px}ul,ol{margin:5px 0 10px;padding-left:22px}li{margin:3px 0}'+
+  '.analysis{overflow-wrap:anywhere}'+
+  '.data-table{width:100%;border-collapse:collapse;margin:9px 0 15px;font-size:9pt;page-break-inside:auto}'+
+  '.data-table th{background:#163c60;color:#fff;text-align:left;font-weight:bold}'+
+  '.data-table td,.data-table th{border:1px solid #d4dee7;padding:6px 7px;vertical-align:top}'+
+  '.data-table tr:nth-child(even) td{background:#f5f8fa}'+
+  '.bullet-list{margin:5px 0 10px}'+
+  '.doc-list{background:#f5f8fa;border:1px solid #d8e2ea;padding:12px 14px;border-radius:4px}'+
+  '.notice{font-size:8.5pt;color:#687b8a;border-top:1px solid #d8e2ea;margin-top:24px;padding-top:8px}'+
+  '</style></head><body>'+
+  '<div class="cover"><div class="kicker">Rapport de consultation · Analyse DCE</div><h1>'+wordEscape(market.reference||'Référence non renseignée')+'</h1><p class="subtitle">'+wordEscape(market.object||'Objet non renseigné')+'</p></div>'+
+  '<table class="meta"><tr><td>Acheteur</td><td>'+wordEscape(market.buyer||'Non renseigné')+'</td></tr><tr><td>Date limite</td><td>'+wordEscape(market.deadline||'À vérifier dans le règlement de consultation')+'</td></tr><tr><td>Date du rapport</td><td>'+new Date().toLocaleDateString('fr-FR')+'</td></tr></table>'+
+  '<h2>Pièces du DCE répertoriées dans le Drive</h2><ul class="doc-list">'+files+'</ul>'+
+  '<h2>Analyse du dossier</h2><div class="analysis">'+safe+'</div>'+
+  '<p class="notice">Document de travail — les constats et références doivent être vérifiés au regard des pièces originales et des éventuelles réponses de l’acheteur. Ce rapport ne vaut pas décision de candidater.</p>'+
+  '</body></html>';
   const blob=new Blob(['\ufeff'+html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='Rapport_Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
