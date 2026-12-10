@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
         analysis.buyer_email_subject = "Consultation " + reference + " – Demande de précisions";
       }
       if (!String(analysis.buyer_email_body || "").includes(reference)) {
-        analysis.buyer_email_body = "Référence du marché : " + reference + "\\n\\n" + String(analysis.buyer_email_body || "");
+        analysis.buyer_email_body = "Référence du marché : " + reference + "\n\n" + String(analysis.buyer_email_body || "");
       }
     }
     return json({ analysis });
