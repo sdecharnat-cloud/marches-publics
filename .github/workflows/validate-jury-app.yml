@@ -1,0 +1,42 @@
+name: Validate jury demo application
+
+on:
+  push:
+    branches:
+      - ameliorations-leon-moussinac
+  pull_request:
+    branches:
+      - ameliorations-leon-moussinac
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Extract and check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline scripts found in index.html")
+          for i, script in enumerate(scripts):
+              Path(f"/tmp/jury-script-{i}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline script(s)")
+          PY
+          for file in /tmp/jury-script-*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Check shared jury implementation
+        run: |
+          grep -q "jury_shared_state" index.html
+          grep -q "migrateLocalFilesToSharedStorage" index.html
+          grep -q "refresh_token" index.html
