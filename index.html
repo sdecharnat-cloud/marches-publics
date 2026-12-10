@@ -2936,7 +2936,7 @@ refreshCompanyDocumentsFromStorage();
       '</tbody></table></div>';
     const hero=document.createElement('div');
     hero.className='hero';
-    hero.innerHTML='<div><h2>Tableau de bord</h2><p class="lead">Pilotez les marchés, les échanges avec les acheteurs et les dépôts.</p></div><div class="actions"><button class="btn primary" onclick="go(\'veille\')">Rechercher une opportunité</button><a class="btn" href="https://supabase.com/dashboard/project/tmcjhhdxpvygqxrcbptx/storage/files/buckets/solsouple" target="_blank" rel="noopener noreferrer">Ouvrir le Drive Supabase</a></div>';
+    hero.innerHTML='<div><h2>Tableau de bord</h2><p class="lead">Pilotez les marchés, les échanges avec les acheteurs et les dépôts.</p></div><div class="actions"><button class="btn primary" onclick="go(\'veille\')">Rechercher une opportunité</button><button class="btn" type="button" onclick="openSharedDrive()">Ouvrir le Drive partagé</button></div>';
     home.replaceChildren(hero,billing,stats,priority,tracked,opportunity);
     renderTrackedMarkets();
   };
@@ -3306,4 +3306,44 @@ async function exportIndividualWord(){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){ensureMarketDeliverablesUI();loadBuyerMailDraft()});
   else {ensureMarketDeliverablesUI();loadBuyerMailDraft()}
 })();
+</script>
+
+
+<script>
+/* DRIVE-JURY-IN-APP-20261210 — consultation du bucket via la session jury, sans accès au tableau de bord Supabase. */
+window.openSharedDrive=async function(){
+  let modal=document.getElementById('jury-shared-drive-modal');
+  if(!modal){
+    modal=document.createElement('div');modal.id='jury-shared-drive-modal';
+    modal.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(12,28,44,.68);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
+    modal.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="jury-drive-title" style="background:var(--card,#fff);color:var(--text,#203040);width:min(1050px,100%);max-height:88vh;overflow:auto;border-radius:14px;padding:22px;box-shadow:0 20px 70px rgba(0,0,0,.3)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2 id="jury-drive-title" style="margin:0">Drive partagé — SOLSOUPLE</h2><p class="muted" style="margin:6px 0 0">Documents partagés accessibles avec la session jury.</p></div><button class="btn" type="button" onclick="closeSharedDrive()">Fermer ✕</button></div><div class="actions" style="margin:16px 0"><button class="btn" type="button" onclick="refreshSharedDrive()">Actualiser</button><span id="jury-drive-count" class="muted"></span></div><div id="jury-drive-message" class="muted">Chargement des documents…</div><div class="table" style="overflow:auto"><table style="width:100%"><thead><tr><th>Document</th><th>Dossier</th><th>Taille</th><th>Actions</th></tr></thead><tbody id="jury-drive-rows"></tbody></table></div></section>';
+    modal.addEventListener('click',e=>{if(e.target===modal)closeSharedDrive()});
+    document.body.appendChild(modal);
+  }
+  modal.style.display='flex';
+  await refreshSharedDrive();
+};
+window.closeSharedDrive=function(){const modal=document.getElementById('jury-shared-drive-modal');if(modal)modal.style.display='none'};
+window.refreshSharedDrive=async function(){
+  const message=document.getElementById('jury-drive-message'),rows=document.getElementById('jury-drive-rows'),count=document.getElementById('jury-drive-count');
+  if(!message||!rows)return;
+  message.textContent='Chargement des documents depuis Supabase…';rows.innerHTML='';if(count)count.textContent='';
+  try{
+    if(window.__ensureJurySession)await window.__ensureJurySession();
+    const files=await listDceFolder('');
+    files.sort((a,b)=>a.path.localeCompare(b.path,'fr',{sensitivity:'base'}));
+    window.__juryDriveFiles=files;
+    if(count)count.textContent=files.length+' fichier(s)';
+    if(!files.length){message.textContent='Aucun fichier visible dans le stockage partagé.';return}
+    message.textContent='Les fichiers ci-dessous sont consultables et téléchargeables depuis votre session jury.';
+    rows.innerHTML=files.map((f,i)=>{
+      const folder=f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):'Racine';
+      return '<tr><td style="overflow-wrap:anywhere"><b>'+escAttr(f.name)+'</b></td><td style="overflow-wrap:anywhere">'+escAttr(folder)+'</td><td>'+readableSize(f.size||0)+'</td><td><div class="actions"><button class="btn" type="button" onclick="openSharedFile(__juryDriveFiles['+i+'].path,__juryDriveFiles['+i+'].name)">Consulter</button><button class="btn" type="button" onclick="downloadSharedFile(__juryDriveFiles['+i+'].path,__juryDriveFiles['+i+'].name)">Télécharger</button></div></td></tr>';
+    }).join('');
+  }catch(e){
+    message.textContent='Accès au Drive impossible : '+(e.message||e)+'. Si Supabase répond « Unauthorized » ou « row-level security », la lecture du contenu est autorisée mais la liste du bucket nécessite une règle de lecture (SELECT) pour le rôle authentifié jury.';
+    console.error('Drive partagé jury :',e);
+  }
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSharedDrive()});
 </script>
