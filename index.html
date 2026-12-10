@@ -2996,6 +2996,7 @@ addDepositProof=async function(){
 </script>
 
 
+<script>
 /* Renforcement CR3/CR4 : rapprochement des exigences du DCE avec les justificatifs réellement référencés dans le socle entreprise. */
 function buildCompanyEvidenceContext(){
   const docs=typeof companyDocumentMetadata==='function'?companyDocumentMetadata():[];
@@ -3035,3 +3036,4 @@ function exportIndividualWord(){
   a.href=url;a.download='Rapport_Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 
+</script>
