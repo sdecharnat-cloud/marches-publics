@@ -3381,3 +3381,39 @@ renderSubmissionPage=function(){
   });
 };
 </script>
+
+
+<script>
+/* SYNC-DEPOSIT-PROOFS-FROM-SUPABASE-20261210 */
+/* Les preuves affichées doivent correspondre aux objets réellement présents dans 04_PREUVE_DEPOT. */
+async function refreshDepositProofsFromStorage(){
+  const markets=marketBase();
+  const all=depositProofMetadata();
+  const refreshed={...all};
+  for(const market of markets){
+    const prefix='01_Marches/'+marketStorageFolderForKey(market.key)+'/04_PREUVE_DEPOT/';
+    const remote=await listDceFolder(prefix);
+    const previous=all[market.key]||[];
+    const byPath=new Map(previous.filter(item=>item.storagePath).map(item=>[item.storagePath,item]));
+    refreshed[market.key]=remote.map(file=>{
+      const old=byPath.get(file.path);
+      return old?Object.assign({},old,{name:file.name,storagePath:file.path,size:file.size}):{
+        id:'deposit-remote-'+btoa(unescape(encodeURIComponent(file.path))).replace(/[^a-zA-Z0-9]/g,'').slice(0,48),
+        name:file.name,size:file.size,storagePath:file.path,platform:'',date:''
+      };
+    });
+  }
+  saveDepositProofMetadata(refreshed);
+  renderDepositProofs();
+  return refreshed;
+}
+const renderSubmissionPageBeforeDepositSync=renderSubmissionPage;
+renderSubmissionPage=function(){
+  renderSubmissionPageBeforeDepositSync();
+  refreshDepositProofsFromStorage().catch(error=>{
+    console.warn('Actualisation des preuves de dépôt depuis Supabase impossible :',error);
+    const body=$('depositProofRows');
+    if(body)body.insertAdjacentHTML('beforeend','<tr><td colspan="5" class="muted">Synchronisation Supabase indisponible : la liste des preuves peut ne pas être à jour.</td></tr>');
+  });
+};
+</script>
