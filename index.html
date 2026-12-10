@@ -3333,7 +3333,7 @@ window.refreshSharedDrive=async function(){
   message.textContent='Chargement des documents depuis Supabase…';rows.innerHTML='';if(count)count.textContent='';
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
-    const files=await listDceFolder('');
+    const files=(await listDceFolder('')).filter(file=>!/(?:^|\/)(?:03_OFFRE|04_PREUVE_DEPOT)(?:\/|$)/i.test(String(file.path||'')));
     files.sort((a,b)=>a.path.localeCompare(b.path,'fr',{sensitivity:'base'}));
     window.__juryDriveFiles=files;
     if(count)count.textContent=files.length+' fichier(s)';
