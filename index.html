@@ -2514,13 +2514,12 @@ improveDashboard=function(){
   hero.querySelectorAll('button,a').forEach(el=>{
     if(/drive supabase|stockage partagé/i.test(el.textContent||''))el.remove();
   });
-  const link=document.createElement('a');
+  const link=document.createElement('button');
   link.id='open-shared-drive-dashboard';
   link.className='btn';
-  link.href='https://supabase.com/dashboard/project/tmcjhhdxpvygqxrcbptx/storage/files/buckets/solsouple';
-  link.target='_blank';
-  link.rel='noopener noreferrer';
-  link.textContent='Ouvrir le Drive Supabase';
+  link.type='button';
+  link.onclick=()=>window.openSharedDrive();
+  link.textContent='Ouvrir le Drive partagé';
   hero.appendChild(link);
 };
 improveDashboard();
