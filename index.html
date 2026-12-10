@@ -774,7 +774,7 @@ function renderTrackedMarkets(){
     'Candidature décidée – préparation du pli':'Décision de candidater – préparation du pli',
     'Abandonnée':'Décision de ne pas candidater'
   };
-  const rows=Object.entries(items).filter(([,data])=>data.tracked).map(([key,data])=>{
+  const rows=Object.entries(items).filter(([,data])=>data.tracked&&!['Déposée','Décision de ne pas candidater','Abandonnée'].includes(data.status)).map(([key,data])=>{
     const market=marketBase().find(m=>m.key===key)||{},proofs=proofForMarket(key);
     const status=legacy[data.status]||data.status||statusOptions[0];
     const options=statusOptions.map(option=>'<option value="'+escAttr(option)+'" '+(status===option?'selected':'')+'>'+escAttr(option)+'</option>').join('');
