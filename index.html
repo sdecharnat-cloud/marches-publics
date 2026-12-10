@@ -1535,38 +1535,29 @@ exportIndividualWord=async function(){
 
 
 <script>
-/* DASHBOARD-UNIFIED-PROCUREMENT-20261207 */
+/* DASHBOARD-UNIFIED-PROCUREMENT-20261210
+   Le tableau de bord ne reprend que la situation de facturation.
+   Les alertes et dates des pièces restent sur la fiche entreprise. */
 (function(){
   const previousDashboard=improveDashboard;
   improveDashboard=function(){
     previousDashboard();
     const home=$('home');
-    if(!home||$('dashboard-cross-module'))return;
-    const companyDocs=companyDocumentMetadata();
-    const subDocs=Object.entries(subDocsMetadata()).flatMap(([profileId,items])=>(items||[]).map(item=>({...item,profileId})));
-    const allDocs=companyDocs.map(d=>({...d,owner:'Solsouple'})).concat(subDocs.map(d=>({...d,owner:subcontractorProfiles().find(p=>p.id===d.profileId)?.name||'Sous-traitant'})));
-    const expired=allDocs.filter(d=>d.validUntil&&documentStatus(d.validUntil)[0]==='Expirée');
-    const missingDate=allDocs.filter(d=>!d.validUntil);
-    const expiring=allDocs.filter(d=>{if(!d.validUntil)return false;const days=Math.ceil((new Date(d.validUntil+'T23:59:59')-new Date())/86400000);return days>=0&&days<=30});
-    const unpaid=invoices.filter(x=>x.status!=='Réglée'&&x.status!=='Rejetée');
+    if(!home)return;
+    const oldSection=$('dashboard-cross-module');
+    if(oldSection)oldSection.remove();
     const rejected=invoices.filter(x=>x.status==='Rejetée');
-    const totalDue=unpaid.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0);
-    const section=document.createElement('div');
+    const totalTTC=invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0);
+    const section=document.createElement('section');
     section.id='dashboard-cross-module';
-    section.innerHTML='<div class="cards" style="margin-top:14px">'+
-      '<div class="metric '+(expired.length?'alert':'good')+'"><strong>'+expired.length+'</strong><span>Pièces expirées</span><small>Solsouple et sous-traitants</small></div>'+
-      '<div class="metric '+(expiring.length||missingDate.length?'warn':'good')+'"><strong>'+(expiring.length+missingDate.length)+'</strong><span>Pièces à surveiller</span><small>Validité proche ou non renseignée</small></div>'+
-      '<div class="metric '+(unpaid.length?'warn':'good')+'"><strong>'+unpaid.length+'</strong><span>Factures non réglées</span><small>Montant TTC saisi : '+totalDue.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</small></div>'+
-      '<div class="metric '+(rejected.length?'alert':'good')+'"><strong>'+rejected.length+'</strong><span>Factures rejetées</span><small>À traiter dans Chorus Pro</small></div></div>'+
-      '<div class="card" style="margin-top:14px"><h3>Alertes documentaires</h3><p class="muted">Contrôle des pièces enregistrées dans le navigateur courant. Une date manquante doit être vérifiée avant mobilisation.</p><div class="table"><table><thead><tr><th>Entreprise</th><th>Pièce</th><th>Validité</th><th>Statut</th></tr></thead><tbody>'+
-      (allDocs.length?allDocs.map(d=>{const s=documentStatus(d.validUntil);return '<tr><td>'+invoiceEsc(d.owner)+'</td><td>'+invoiceEsc(d.type)+' — '+invoiceEsc(d.name)+'</td><td>'+invoiceEsc(d.validUntil||'À renseigner')+'</td><td><span class="badge '+(s[1]==='rose'?'rose':s[1]==='amber'?'amber':'green')+'">'+invoiceEsc(s[0])+'</span></td></tr>'}).join(''):'<tr><td colspan="4" class="muted">Aucune pièce entreprise ou sous-traitant enregistrée.</td></tr>')+
-      '</tbody></table></div></div>'+
-      '<h3 style="margin-top:14px">Situation de facturation</h3><div class="cards">'+
+    section.className='card';
+    section.style.marginTop='14px';
+    section.innerHTML='<h3>Situation de facturation</h3><div class="cards">'+
       '<div class="metric"><strong>'+invoices.length+'</strong><span>Factures enregistrées</span><small>Registre Chorus Pro</small></div>'+
       '<div class="metric '+(rejected.length?'alert':'good')+'"><strong>'+rejected.length+'</strong><span>Factures rejetées</span><small>À traiter dans Chorus Pro</small></div>'+
-      '<div class="metric"><strong>'+invoices.reduce((sum,x)=>sum+(Number(x.ht)||0)+(Number(x.vat)||0),0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</strong><span>Montant TTC saisi</span><small>Selon les montants renseignés</small></div></div>'+
-      '<div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button><button class="btn" type="button" onclick="go(\'company\')">Gérer les pièces entreprise</button></div>';
-    home.append(section);
+      '<div class="metric"><strong>'+totalTTC.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</strong><span>Montant TTC saisi</span><small>Selon les montants renseignés</small></div></div>'+
+      '<div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button></div>';
+    home.insertBefore(section,home.firstChild);
   };
   improveDashboard();
 })();
@@ -2228,19 +2219,23 @@ downloadPieceFile=async function(index){
       const a=document.createElement('a');a.href=URL.createObjectURL(req.result.blob);a.download=item.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
   }catch(e){alert('Lecture de la pièce impossible : '+e.message)}
 };
-/* Le tableau de bord final remplace le HTML initial : réinsérer explicitement l'accès au Drive Supabase. */
+/* Accès direct à la vue Fichiers du bucket partagé Supabase. */
 const dashboardBeforeSharedDriveButton=improveDashboard;
 improveDashboard=function(){
   dashboardBeforeSharedDriveButton();
   const hero=$('home')?.querySelector('.hero');
-  if(!hero||hero.querySelector('#open-shared-drive-dashboard'))return;
-  const button=document.createElement('button');
-  button.id='open-shared-drive-dashboard';
-  button.className='btn';
-  button.type='button';
-  button.textContent='Explorer le Drive Supabase';
-  button.addEventListener('click',()=>openSharedDrive());
-  hero.appendChild(button);
+  if(!hero)return;
+  hero.querySelectorAll('button,a').forEach(el=>{
+    if(/drive supabase|stockage partagé/i.test(el.textContent||''))el.remove();
+  });
+  const link=document.createElement('a');
+  link.id='open-shared-drive-dashboard';
+  link.className='btn';
+  link.href='https://supabase.com/dashboard/project/tmcjhhdxpvygqxrcbptx/storage/files/buckets/solsouple';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent='Ouvrir le Drive Supabase';
+  hero.appendChild(link);
 };
 improveDashboard();
 </script>
