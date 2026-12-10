@@ -725,7 +725,7 @@ async function saveBuyerEmailToDrive(){
   const filename='Mail_Acheteur_'+reference+'_'+stamp+'.txt';
   const content='Objet : '+subject+'\\n\\n'+body+'\\n';
   try{
-    await uploadSharedFile(new Blob([content],{type:'text/plain;charset=utf-8'}),'01_Marches/'+marketStorageFolder()+'/01_DCE/03_MAIL_ACHETEUR/'+filename);
+    await uploadSharedFile(new Blob([content],{type:'text/plain;charset=utf-8'}),'01_Marches/'+marketStorageFolder()+'/03_MAIL_ACHETEUR/'+filename);
     if(typeof appendMarketAuditEvent==='function')appendMarketAuditEvent(market.key,'Projet de mail acheteur enregistré dans le Drive partagé',filename);
     alert('Projet de mail enregistré dans le dossier 03_MAIL_ACHETEUR du Drive Supabase.');
   }catch(e){alert('Impossible d’enregistrer le mail dans le Drive partagé : '+e.message)}
@@ -3110,7 +3110,7 @@ async function exportIndividualWord(){
   '</body></html>';
   const blob=new Blob(['\ufeff'+html],{type:'application/msword'});
   const reportName='Rapport_Analyse_DCE_'+String(market.reference||'marche').replace(/[^a-z0-9]+/gi,'_')+'.doc';
-  const reportPath='01_Marches/'+marketStorageFolder()+'/01_DCE/02_ANALYSE_DCE/'+safeStorageName(reportName.replace(/\.doc$/i,''))+'_'+new Date().toISOString().replace(/[:.]/g,'-')+'.doc';
+  const reportPath='01_Marches/'+marketStorageFolder()+'/02_ANALYSE_DCE/'+safeStorageName(reportName.replace(/\.doc$/i,''))+'_'+new Date().toISOString().replace(/[:.]/g,'-')+'.doc';
   try{
     await uploadSharedFile(blob,reportPath);
     if(typeof appendMarketAuditEvent==='function')appendMarketAuditEvent($('analysis-market').value,'Rapport Word enregistré dans le Drive partagé',reportPath.split('/').pop());
@@ -3238,7 +3238,7 @@ async function exportIndividualWord(){
               '<p class="muted">Reprend la réponse intégrale enregistrée, avec les informations du marché et les pièces répertoriées.</p>'+
               '<p id="deliverable-analysis-status" class="report-note">État du rapport</p>'+
               '<button class="btn primary" type="button" onclick="exportIndividualWord()">Générer le rapport Word et l’enregistrer dans le Drive</button>'+
-              '<small class="muted">Supabase : 01_DCE/02_ANALYSE_DCE</small>'+
+              '<small class="muted">Supabase : 02_ANALYSE_DCE</small>'+
             '</div>'+
             '<div class="card" style="margin:0;border:1px solid var(--line);box-shadow:none">'+
               '<h4>Courrier à l’acheteur</h4>'+
@@ -3249,7 +3249,7 @@ async function exportIndividualWord(){
                 '<label for="buyer-email-body">Message</label><textarea id="buyer-email-body" rows="9" placeholder="Rédigez ou préparez ici votre courrier à l’acheteur."></textarea>'+
                 '<div class="actions"><button class="btn" type="button" onclick="buildBuyerEmail()">Préparer à partir des questions</button><button class="btn" type="button" onclick="copyBuyerEmail()">Copier le mail</button><button class="btn primary" type="button" onclick="saveBuyerEmailToDrive()">Enregistrer le mail dans le Drive</button></div>'+
               '</div>'+
-              '<small class="muted">Supabase : 01_DCE/03_MAIL_ACHETEUR</small>'+
+              '<small class="muted">Supabase : 03_MAIL_ACHETEUR</small>'+
             '</div>'+
           '</div>'+
         '</section>');
@@ -3280,10 +3280,10 @@ async function exportIndividualWord(){
     const content='Objet : '+subject+'\\n\\n'+body+'\\n';
     persistBuyerMailDraft();
     try{
-      const path='01_Marches/'+marketStorageFolder()+'/01_DCE/03_MAIL_ACHETEUR/'+filename;
+      const path='01_Marches/'+marketStorageFolder()+'/03_MAIL_ACHETEUR/'+filename;
       await uploadSharedFile(new Blob([content],{type:'text/plain;charset=utf-8'}),path);
       if(typeof appendMarketAuditEvent==='function')appendMarketAuditEvent(key,'Projet de mail acheteur enregistré dans le Drive partagé',filename);
-      alert('Mail enregistré dans le dossier du marché : 01_DCE/03_MAIL_ACHETEUR.');
+      alert('Mail enregistré dans le dossier du marché : 03_MAIL_ACHETEUR.');
     }catch(e){alert('Impossible d’enregistrer le mail dans le Drive partagé : '+e.message)}
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){ensureMarketDeliverablesUI();loadBuyerMailDraft()});
