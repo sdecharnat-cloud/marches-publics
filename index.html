@@ -716,7 +716,8 @@ improveDashboard=function(){
       (opportunities.map(m=>{const a=analyses[m.key]||{};return '<tr><td><b>'+esc(m.object)+'</b><br><span class="muted">'+esc(m.reference)+'</span></td><td>'+esc(m.buyer||'Acheteur à préciser')+'</td><td>'+esc(m.deadline||'À renseigner')+'</td><td>'+esc(m.status||'À qualifier')+'</td><td>'+esc(shortText(a.summary,'À analyser',110))+'</td><td><button class="btn" type="button" onclick="openMarketAnalysis(\''+m.key+'\')">Ouvrir</button></td></tr>'}).join('')||'<tr><td colspan="6" class="muted">Aucune opportunité en attente de qualification.</td></tr>')+
     '</tbody></table></div></div>';
   renderTrackedMarkets();
-}improveDashboard();
+};
+improveDashboard();
 function parseMarketDeadline(value){const match=String(value||'').match(/(\d{2})\/(\d{2})\/(\d{4}).*?(\d{1,2})\s*h/i);return match?new Date(Number(match[3]),Number(match[2])-1,Number(match[1]),Number(match[4])):null}
 function dateForPlan(deadline,daysBefore){if(!deadline)return null;const date=new Date(deadline);date.setDate(date.getDate()-daysBefore);return date}
 function planDateLabel(date){return date?date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'À fixer'}
