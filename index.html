@@ -3346,3 +3346,38 @@ window.refreshSharedDrive=async function(){
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSharedDrive()});
 </script>
+
+
+<script>
+/* SYNC-SUBMISSION-FILES-FROM-SUPABASE-20261210 */
+/* Le contenu réel du dossier 03_OFFRE est la source de vérité.
+   Les références locales vers des objets supprimés dans Supabase sont retirées de l'affichage. */
+async function refreshSubmissionFilesFromStorage(){
+  const key=currentSubmissionKey();
+  if(!key)return;
+  const prefix='01_Marches/'+marketStorageFolderForKey(key)+'/03_OFFRE/';
+  const remote=await listDceFolder(prefix);
+  const all=submissionFiles();
+  const previous=all[key]||[];
+  const byPath=new Map(previous.filter(x=>x.storagePath).map(x=>[x.storagePath,x]));
+  all[key]=remote.map(file=>{
+    const old=byPath.get(file.path);
+    return old?Object.assign({},old,{name:file.name,size:file.size,storagePath:file.path}):{
+      id:'submission-remote-'+btoa(unescape(encodeURIComponent(file.path))).replace(/[^a-zA-Z0-9]/g,'').slice(0,48),
+      name:file.name,size:file.size,storagePath:file.path,source:'Supabase'
+    };
+  });
+  saveSubmissionFiles(all);
+  renderSubmissionFiles();
+  return all[key];
+}
+const renderSubmissionPageBeforeRemoteSync=renderSubmissionPage;
+renderSubmissionPage=function(){
+  renderSubmissionPageBeforeRemoteSync();
+  refreshSubmissionFilesFromStorage().catch(error=>{
+    console.warn('Actualisation des fichiers finaux depuis Supabase impossible :',error);
+    const rows=$('submissionFilesRows');
+    if(rows)rows.insertAdjacentHTML('beforeend','<tr><td colspan="3" class="muted">Synchronisation Supabase indisponible : la liste affichée peut ne pas être à jour.</td></tr>');
+  });
+};
+</script>
