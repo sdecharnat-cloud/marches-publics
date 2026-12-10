@@ -241,29 +241,81 @@ function renderMarketBase(){
   target.innerHTML=items.map((m,i)=>'<tr><td><b>'+escAttr(m.reference)+'</b><br><span class="muted">'+escAttr(m.source)+'</span></td><td>'+escAttr(m.object)+'</td><td>'+escAttr(m.buyer)+'</td><td>'+escAttr(m.deadline||'À préciser')+'</td><td><select onchange="updateMarket('+i+',\'status\',this.value)"><option '+(m.status==='À qualifier'?'selected':'')+'>À qualifier</option><option '+(m.status==='En cours de traitement'?'selected':'')+'>En cours de traitement</option><option '+(m.status==='Partenariat'?'selected':'')+'>Partenariat</option><option '+(m.status==='Écarté'?'selected':'')+'>Écarté</option></select><br>'+marketBadge(m.status)+'</td><td><input value="'+escAttr(m.action||'')+'" placeholder="Prochaine action" oninput="updateMarket('+i+',\'action\',this.value)"><textarea style="margin-top:5px;min-height:52px" placeholder="Motif de qualification / d’écartement : adéquation activité, capacités, localisation, montant, calendrier" oninput="updateMarket('+i+',\'notes\',this.value)">'+escAttr(m.notes||'')+'</textarea></td></tr>').join('');
 }
 function updateMarket(i,key,value){const items=marketBase();items[i][key]=value;saveMarketBase(items);if(key==='status')renderMarketBase()}
+function boampWalkValues(value, path, out){
+  if(value===null||value===undefined)return;
+  if(Array.isArray(value)){value.forEach((v,i)=>boampWalkValues(v,path+'['+i+']',out));return}
+  if(typeof value==='object'){Object.keys(value).forEach(k=>boampWalkValues(value[k],path?path+'.'+k:k,out));return}
+  out.push({key:path.split('.').pop().replace(/\[\d+\]/g,''),path,value:String(value)});
+}
+function boampQualification(record){
+  const f=record.fields||record, values=[];
+  let structured=f.DONNEES||f.donnees||f.data||null;
+  if(typeof structured==='string'){try{structured=JSON.parse(structured)}catch(e){structured=null}}
+  if(structured)boampWalkValues(structured,'DONNEES',values);
+  Object.keys(f).forEach(k=>{if(k!=='DONNEES'&&k!=='donnees')boampWalkValues(f[k],k,values)});
+  const find=(patterns)=>{const hit=values.find(x=>patterns.some(p=>p.test(x.key))&&x.value.trim());return hit?hit.value.trim():''};
+  const text=values.map(x=>x.value).join(' ');
+  const procedure=String(f.procedure_libelle||f.type_procedure||find([/procedure.*(libelle|type)/i,/type.*procedure/i])||'').trim();
+  let procedureType='';
+  if(/adapt[ée]e|MAPA/i.test(procedure))procedureType='MAPA – procédure adaptée';
+  else if(/appel.*offre.*ouvert|procédure ouverte/i.test(procedure))procedureType='Appel d’offres ouvert';
+  else if(/appel.*offre.*restreint|procédure restreinte/i.test(procedure))procedureType='Appel d’offres restreint';
+  else if(/n[ée]gociation/i.test(procedure))procedureType='Procédure avec négociation';
+  else if(/dialogue comp[ée]titif/i.test(procedure))procedureType='Dialogue compétitif';
+  else if(procedure)procedureType='Autre / à préciser';
+  const amountRaw=find([/totalamount/i,/estimated.*amount/i,/amount.*estimated/i,/valeur.*estim/i,/montant.*estim/i,/montant.*maximum/i,/valeur.*total/i]);
+  const amount=amountRaw?amountRaw.replace(/\s/g,' ').trim():'';
+  const email=find([/email/i,/e.?mail/i,/electronicmail/i]);
+  const phone=find([/telephone/i,/phone/i,/telephon/i]);
+  const lots=find([/lot.*(id|name|title|description)/i,/description.*lot/i]);
+  const hasLot=/lots?[\s:_-]*(multiples|alloti|lot\s*0*[2-9])|allotissement/i.test(text);
+  const noLot=/sans allotissement|non alloti|marché unique|lot unique/i.test(text);
+  let allotment='';
+  if(hasLot)allotment='Oui';else if(noLot)allotment='Non';
+  const visitLines=values.filter(x=>/visit|visite|sitevisit|inspection/i.test(x.key)||/visite obligatoire|visite facultative|visite sur site|visite des lieux/i.test(x.value));
+  const visitText=visitLines.map(x=>x.value).filter(Boolean).join(' · ');
+  let siteVisitStatus='';
+  if(/obligatoire|mandatory/i.test(visitText))siteVisitStatus='Obligatoire';
+  else if(/facultative|optionnelle|optional/i.test(visitText))siteVisitStatus='Facultative';
+  else if(/aucune visite|pas de visite|non prévue|not required/i.test(visitText))siteVisitStatus='Non prévue';
+  const dateVisit=find([/visit.*date|date.*visit|date.*visite|visite.*date/i]);
+  const placeVisit=find([/visit.*address|address.*visit|lieu.*visite|visite.*lieu/i]);
+  const summary=visitText?visitText.slice(0,1200):'';
+  return {procedureType,allotment,lotsDetail:lots,estimatedAmount:amount,amountType:amount?'Estimation / montant indiqué dans l’avis':'',buyerEmail:email,buyerPhone:phone,siteVisitStatus,siteVisitDate:dateVisit,siteVisitPlace:placeVisit,siteVisitSummary:summary,infoSource:'Avis BOAMP · '+String(f.idweb||f.id||'')};
+}
+function searchValue(record,names){const f=record.fields||record;for(const n of names){if(f[n]!==undefined&&f[n]!==null&&String(f[n]).trim())return String(f[n]).trim()}return ''}
 async function searchBoampMarkets(){
-  const info=$('boampSearchInfo');info.className='alert';info.innerHTML='<b>Recherche BOAMP en cours…</b><br>Les résultats sont filtrés selon les activités Solsouple puis comparés à votre base locale.';
+  const info=$('boampSearchInfo');info.className='alert';info.innerHTML='<b>Recherche BOAMP en cours…</b><br>Les avis compatibles sont ajoutés et les champs disponibles sont préremplis. Toute saisie manuelle reste prioritaire.';
   try{
-    const url='https://www.boamp.fr/api/explore/v2.1/catalog/datasets/boamp/records?limit=100';
+    const url='https://www.boamp.fr/api/explore/v2.1/catalog/datasets/boamp/records?limit=100&order_by=dateparution%20desc';
     const response=await fetch(url);if(!response.ok)throw new Error('Service BOAMP indisponible');
     const data=await response.json();const records=data.results||[];
     const terms=['sol souple','sols souples','aire de jeux','aires de jeux','epdm','dalle amortissante','revêtement de sol','revêtements de sol','terrain de jeux'];
-    const items=marketBase();let added=0,known=0;
+    const items=marketBase();const tracking=trackedMarkets();let added=0,known=0,prefilled=0;
     records.forEach(record=>{
       const f=record.fields||record;const all=JSON.stringify(f).toLowerCase();
       if(!terms.some(term=>all.includes(term)))return;
-      const ref=f.idweb||f.reference||f.num_annonce||record.id||'sans-référence';
-      const object=f.objet||f.resume_objet||f.intitule||f.titre||'Objet à qualifier';
-      const buyer=f.acheteur||f.nomorganisme||f.organisme||'Acheteur à préciser';
-      const deadline=f.date_limite_reponse||f.date_limite||f.datelimitereponse||'À préciser';
-      const key='boamp:'+String(ref).toLowerCase();
-      const existing=items.find(item=>item.key===key);
-      if(existing){existing.lastSeen=new Date().toLocaleString('fr-FR');known++;return}
-      items.unshift({key,source:'BOAMP API',reference:String(ref),object:String(object),buyer:String(buyer),deadline:String(deadline),status:'À qualifier',action:'Lire l’avis et qualifier la compatibilité.',notes:'Ajouté automatiquement. À vérifier avant traitement.',lastSeen:new Date().toLocaleString('fr-FR')});added++;
+      const ref=searchValue(record,['idweb','reference','num_annonce','id'])||record.id||'sans-référence';
+      const object=searchValue(record,['objet','resume_objet','intitule','titre'])||'Objet à qualifier';
+      const buyer=searchValue(record,['nomacheteur','acheteur','nomorganisme','organisme'])||'Acheteur à préciser';
+      const deadline=searchValue(record,['datelimitereponse','date_limite_reponse','date_limite'])||'À préciser';
+      const key='boamp:'+String(ref).toLowerCase(), qualification=boampQualification(record);
+      let existing=items.find(item=>item.key===key);
+      if(existing){existing.lastSeen=new Date().toLocaleString('fr-FR');known++}
+      else{existing={key,source:'BOAMP API',reference:String(ref),object:String(object),buyer:String(buyer),deadline:String(deadline),status:'À qualifier',action:'Lire l’avis et qualifier la compatibilité.',notes:'Ajouté automatiquement. À vérifier avant traitement.',lastSeen:new Date().toLocaleString('fr-FR')};items.unshift(existing);added++}
+      existing.boampUrl=searchValue(record,['url_avis'])||('https://www.boamp.fr/pages/avis/?q=idweb:'+encodeURIComponent(String(ref)));
+      existing.boampQualification=qualification;
+      const d=tracking[key]||{tracked:false};
+      const manual=d.manualOverrides||{};
+      Object.keys(qualification).forEach(field=>{
+        if(qualification[field]!==''&&qualification[field]!==undefined&&!manual[field]&&(!d[field]||!String(d[field]).trim())){d[field]=qualification[field];prefilled++}
+      });
+      if(!d.infoSource&&!manual.infoSource)d.infoSource=qualification.infoSource;
+      tracking[key]=d;
     });
-    saveMarketBase(items);renderMarketBase();
-    info.className='alert ok';info.innerHTML='<b>Mise à jour terminée :</b> '+added+' nouveau(x) marché(s) ajouté(s), '+known+' marché(s) déjà connu(s) conservé(s). Les fiches « En cours de traitement » n’ont pas été écrasées.';
-  }catch(error){info.className='alert block';info.innerHTML='<b>Recherche non disponible.</b><br>La connexion à l’API BOAMP a échoué ou a été bloquée par le navigateur. Votre base locale n’a pas été modifiée.'}
+    saveMarketBase(items);saveTrackedMarkets(tracking);renderMarketBase();renderMarketFollowUp();
+    info.className='alert ok';info.innerHTML='<b>Mise à jour terminée :</b> '+added+' nouveau(x) marché(s), '+known+' déjà connu(s), '+prefilled+' champ(s) prérempli(s). Les champs restent modifiables ; tes corrections manuelles sont conservées lors des actualisations. Les informations absentes de l’avis restent à renseigner.';
+  }catch(error){info.className='alert block';info.innerHTML='<b>Recherche non disponible.</b><br>La connexion à l’API BOAMP a échoué. La base locale n’a pas été modifiée.'}
 }
 function addMarketSearchPanel(){
   const card=document.createElement('div');card.className='card';card.style.marginTop='14px';
@@ -627,10 +679,10 @@ function renderMarketFollowUp(){
 function openPlanningForMarket(key){go('planning');const select=$('planning-market');if(select){select.value=key;renderPlanning()}}
 function openSubmissionForMarket(key){go('controle');const select=$('submission-market');if(select){select.value=key;renderSubmissionPage()}}
 
-function saveMarketField(key,field,value){const all=trackedMarkets(),d=all[key]||{tracked:true,status:'Instruction en cours – décision non prise'};d[field]=value;all[key]=d;saveTrackedMarkets(all);renderMarketFollowUp();improveDashboard()}
+function saveMarketField(key,field,value){const all=trackedMarkets(),d=all[key]||{tracked:true,status:'Instruction en cours – décision non prise'};d[field]=value;d.manualOverrides=d.manualOverrides||{};d.manualOverrides[field]=true;all[key]=d;saveTrackedMarkets(all);renderMarketFollowUp();improveDashboard()}
 function setFollowupTracked(key,checked){
-  const all=trackedMarkets(),current=all[key]||{};
-  if(checked){all[key]={...current,tracked:true,status:current.status||'Instruction en cours – décision non prise'};}
+  const all=trackedMarkets(),current=all[key]||{},market=marketBase().find(m=>m.key===key)||{},q=market.boampQualification||{};
+  if(checked){const merged={...current,tracked:true,status:current.status||'Instruction en cours – décision non prise'};merged.manualOverrides=merged.manualOverrides||{};Object.keys(q).forEach(field=>{if(q[field]!==''&&q[field]!==undefined&&!merged.manualOverrides[field]&&(!merged[field]||!String(merged[field]).trim()))merged[field]=q[field]});all[key]=merged;}
   else{all[key]={...current,tracked:false};}
   saveTrackedMarkets(all);renderMarketFollowUp();renderTrackedMarkets();improveDashboard();
 }
