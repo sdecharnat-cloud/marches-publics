@@ -3334,15 +3334,12 @@ window.refreshSharedDrive=async function(){
   try{
     if(window.__ensureJurySession)await window.__ensureJurySession();
     const files=await listDceFolder('');
-    // Masquer uniquement les deux anciens dossiers de présentation (alias), sans toucher aux dossiers réels 03_OFFRE et 04_PREUVE_DEPOT.
-    const hiddenDriveFolders=new Set(['réponse et pièces de candidature','preuves de dépôt']);
-    const visibleFiles=files.filter(file=>!String(file.path||'').split('/').some(segment=>hiddenDriveFolders.has(segment.toLocaleLowerCase('fr').replace(/\s+/g,' ').trim()) ));
-    visibleFiles.sort((a,b)=>a.path.localeCompare(b.path,'fr',{sensitivity:'base'}));
-    window.__juryDriveFiles=visibleFiles;
-    if(count)count.textContent=visibleFiles.length+' fichier(s)';
-    if(!visibleFiles.length){message.textContent='Aucun fichier visible dans le stockage partagé.';return}
+    files.sort((a,b)=>a.path.localeCompare(b.path,'fr',{sensitivity:'base'}));
+    window.__juryDriveFiles=files;
+    if(count)count.textContent=files.length+' fichier(s)';
+    if(!files.length){message.textContent='Aucun fichier visible dans le stockage partagé.';return}
     message.textContent='Les fichiers ci-dessous sont consultables et téléchargeables depuis votre session jury.';
-    rows.innerHTML=visibleFiles.map((f,i)=>{
+    rows.innerHTML=files.map((f,i)=>{
       const folder=f.path.includes('/')?f.path.slice(0,f.path.lastIndexOf('/')):'Racine';
       return '<tr><td style="overflow-wrap:anywhere"><b>'+escAttr(f.name)+'</b></td><td style="overflow-wrap:anywhere">'+escAttr(folder)+'</td><td>'+readableSize(f.size||0)+'</td><td><div class="actions"><button class="btn" type="button" onclick="openSharedFile(__juryDriveFiles['+i+'].path,__juryDriveFiles['+i+'].name)">Consulter</button><button class="btn" type="button" onclick="downloadSharedFile(__juryDriveFiles['+i+'].path,__juryDriveFiles['+i+'].name)">Télécharger</button></div></td></tr>';
     }).join('');
