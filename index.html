@@ -2724,3 +2724,95 @@ refreshCompanyDocumentsFromStorage().then(()=>placeCompanyComparisonOnProfile())
 </script>
 </body>
 </html>
+
+
+<script>
+/* DRIVE-ARBORESCENCE-JURY-20261210
+   Les sous-dossiers sont créés naturellement par Supabase lors du premier dépôt.
+   Aucun déplacement/suppression des fichiers déjà présents n'est effectué. */
+function submissionSharedPath(key,id,name){
+  const pieceIndex=Number(String(id).split('-')[2]);
+  const piece=Number.isInteger(pieceIndex)&&typeof requiredPieces!=='undefined'?requiredPieces[pieceIndex]:null;
+  const category=String(piece?.[0]||'').toLowerCase();
+  const folder=(category.includes('candidature')||category.includes('sous-traitance')||category.includes('sous traitance'))
+    ?'02-CANDIDATURE_DUME':'03_OFFRE';
+  return '01_Marches/'+marketStorageFolderForKey(key)+'/'+folder+'/'+safeStorageName(id)+'_'+safeStorageName(name);
+}
+
+/* DUME : le modèle opérateur (identifiant fourni) reste distinct du XML final propre à chaque marché. */
+async function refreshDumeFiles(){
+  const key=currentSubmissionKey()||$('analysis-market')?.value;
+  const holder=$('dume-final-files');if(!holder||!key)return;
+  holder.innerHTML='<span class="muted">Actualisation du dossier DUME…</span>';
+  try{
+    const files=await listDceFolder('01_Marches/'+marketStorageFolderForKey(key)+'/02-CANDIDATURE_DUME/');
+    holder.innerHTML=files.length?'<ul>'+files.map((f,i)=>'<li><b>'+escAttr(f.name)+'</b> <button class="btn" type="button" onclick="downloadSharedFile('+JSON.stringify(f.path)+','+JSON.stringify(f.name)+')">Télécharger</button></li>').join('')+'</ul>':'<span class="muted">Aucun DUME final déposé pour ce marché.</span>';
+  }catch(e){holder.innerHTML='<span class="muted">Lecture du dossier DUME indisponible : '+escAttr(e.message)+'</span>'}
+}
+async function uploadFinalDume(){
+  const key=currentSubmissionKey()||$('analysis-market')?.value;
+  const input=$('dume-final-file'),file=input?.files?.[0];
+  if(!key){alert('Sélectionnez d’abord le marché concerné dans « Préparer, contrôler et déposer ».');return}
+  if(!file){alert('Sélectionnez le DUME final au format XML.');return}
+  if(!/\.xml$/i.test(file.name)){alert('Le DUME final doit être fourni au format XML.');return}
+  const path='01_Marches/'+marketStorageFolderForKey(key)+'/02-CANDIDATURE_DUME/'+Date.now()+'_'+safeStorageName(file.name);
+  try{
+    await uploadSharedFile(file,path);
+    input.value='';
+    await refreshDumeFiles();
+    alert('DUME final enregistré dans le dossier partagé du marché. Le modèle réutilisable reste inchangé.');
+  }catch(e){alert('Enregistrement du DUME dans Supabase impossible : '+e.message)}
+}
+(function addDumeUploadPanel(){
+  const card=[...document.querySelectorAll('#candidature .card')].find(x=>x.querySelector('h3')?.textContent.includes('DUME SOLSOUPLE'));
+  if(!card||$('dume-final-file'))return;
+  const panel=document.createElement('div');panel.className='card';panel.style.marginTop='12px';
+  panel.innerHTML='<h4>DUME final de la consultation</h4><p class="muted">Après réutilisation de l’identifiant du DUME SOLSOUPLE dans Chorus Pro, téléchargez le DUME complété au format XML puis déposez-le ici. Il sera archivé dans le dossier du marché, séparément du modèle de base.</p><input id="dume-final-file" type="file" accept=".xml,application/xml,text/xml"><div class="actions"><button class="btn primary" type="button" onclick="uploadFinalDume()">Enregistrer le DUME final dans le Drive</button><button class="btn" type="button" onclick="refreshDumeFiles()">Actualiser les DUME archivés</button></div><div id="dume-final-files" class="muted">Les DUME finaux du marché seront listés ici.</div>';
+  card.appendChild(panel);
+})();
+
+/* Les fichiers finaux génériques sont rangés dans 03_OFFRE et synchronisés par Supabase. */
+addSubmissionFiles=async function(){
+  const key=currentSubmissionKey(),input=$('submission-files'),files=[...(input?.files||[])];
+  if(!key){alert('Sélectionnez le marché concerné.');return}
+  if(!files.length){alert('Sélectionnez au moins un fichier final.');return}
+  const all=submissionFiles();all[key]=all[key]||[];
+  const added=[];
+  try{
+    for(const file of files){
+      const id='submission-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+      const path='01_Marches/'+marketStorageFolderForKey(key)+'/03_OFFRE/'+safeStorageName(id)+'_'+safeStorageName(file.name);
+      await uploadSharedFile(file,path);
+      const item={id,name:file.name,size:file.size,storagePath:path};
+      all[key].push(item);added.push(item);
+      try{const db=await submissionDb();const tx=db.transaction('files','readwrite');tx.objectStore('files').put({id,blob:file,name:file.name,storagePath:path});await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(localError){console.warn('Copie locale indisponible, fichier conservé dans Supabase.',localError)}
+    }
+    saveSubmissionFiles(all);input.value='';renderSubmissionFiles();
+    if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();
+    if(typeof improveDashboard==='function')improveDashboard();
+    alert(added.length+' fichier(s) enregistré(s) dans le dossier partagé 03_OFFRE.');
+  }catch(e){saveSubmissionFiles(all);renderSubmissionFiles();alert('Enregistrement interrompu : '+e.message+' Les fichiers déjà envoyés restent dans le Drive.')}
+};
+downloadSubmissionFile=async function(index){
+  const item=(submissionFiles()[currentSubmissionKey()]||[])[index];if(!item)return;
+  if(item.storagePath){await downloadSharedFile(item.storagePath,item.name);return}
+  alert('Ancien fichier local uniquement : réimportez-le pour le rendre accessible au jury.');
+};
+
+/* Harmonisation du nom du dossier de preuve : le dossier historique 04_Depots n'est pas supprimé. */
+addDepositProof=async function(){
+  const file=$('deposit-file')?.files?.[0],marketKey=$('deposit-market')?.value;
+  if(!file){alert('Sélectionnez l’accusé de réception ou la preuve de dépôt.');return}
+  if(!marketKey){alert('Sélectionnez le marché concerné.');return}
+  const item={id:'deposit-'+Date.now()+'-'+Math.random().toString(16).slice(2),name:file.name,platform:$('deposit-platform')?.value||'',date:$('deposit-date')?.value||''};
+  item.storagePath='01_Marches/'+marketStorageFolderForKey(marketKey)+'/04_PREUVE_DEPOT/'+item.id+'_'+safeStorageName(file.name);
+  try{
+    await uploadSharedFile(file,item.storagePath);
+    const db=await depositProofDb(),tx=db.transaction('files','readwrite');tx.objectStore('files').put({id:item.id,blob:file,name:file.name,storagePath:item.storagePath});
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+    const all=depositProofMetadata();all[marketKey]=all[marketKey]||[];all[marketKey].push(item);saveDepositProofMetadata(all);
+    $('deposit-file').value='';renderDepositProofs();if(typeof renderTrackedMarkets==='function')renderTrackedMarkets();if(typeof improveDashboard==='function')improveDashboard();
+    alert('Preuve enregistrée dans le dossier partagé 04_PREUVE_DEPOT.');
+  }catch(e){alert('Enregistrement partagé impossible : '+e.message)}
+};
+</script>
