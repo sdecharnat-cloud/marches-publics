@@ -3335,7 +3335,7 @@ window.refreshSharedDrive=async function(){
     if(window.__ensureJurySession)await window.__ensureJurySession();
     const files=await listDceFolder('');
     // Masquer uniquement les deux anciens dossiers de présentation (alias), sans toucher aux dossiers réels 03_OFFRE et 04_PREUVE_DEPOT.
-    const hiddenDriveFolders=new Set(['réponse et pièces de candidature','preuves de dépôt']);
+    const hiddenDriveFolders=new Set(['reponse et pieces de candidature','preuves de depot']);
     const visibleFiles=files.filter(file=>!String(file.path||'').split('/').some(segment=>hiddenDriveFolders.has(segment.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').replace(/\\s+/g,' ').trim()) ));
     visibleFiles.sort((a,b)=>a.path.localeCompare(b.path,'fr',{sensitivity:'base'}));
     window.__juryDriveFiles=visibleFiles;
