@@ -1557,7 +1557,9 @@ exportIndividualWord=async function(){
       '<div class="metric '+(rejected.length?'alert':'good')+'"><strong>'+rejected.length+'</strong><span>Factures rejetées</span><small>À traiter dans Chorus Pro</small></div>'+
       '<div class="metric"><strong>'+totalTTC.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</strong><span>Montant TTC saisi</span><small>Selon les montants renseignés</small></div></div>'+
       '<div class="actions"><button class="btn" type="button" onclick="go(\'chorus\')">Ouvrir le suivi facturation</button></div>';
-    home.insertBefore(section,home.firstChild);
+    const pageHero=home.querySelector('.hero');
+    if(pageHero)pageHero.insertAdjacentElement('afterend',section);
+    else home.appendChild(section);
   };
   improveDashboard();
 })();
